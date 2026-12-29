@@ -97,6 +97,13 @@ Press **Step** to see a single decision or **Play** to follow it. Compare the se
 and the 3 × 3 concentration calculation. Toggle deposits, density, grid and sampled agents independently.
 See the [inspector guide](docs/specs/natural-systems/learning-workspace.md).
 
+### Repeat a tick
+
+Open **Checkpoint replay** and choose **Save & step**. Reduce **Trail retained** to 50%,
+then choose **Replay with edits**. Compare the two trail concentrations under **Agent trace**.
+**Replay original** restores the saved sliders and repeats the same tick. See the
+[replay guide](docs/specs/natural-systems/learning-workspace.md#checkpoint-replay).
+
 ### Read a tick
 
 1. [The clock](packages/core/src/sim/fixedSteps.ts) converts elapsed seconds into 60 Hz ticks.

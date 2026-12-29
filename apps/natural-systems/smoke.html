@@ -6,6 +6,7 @@
     import { createPhysarum, defaults } from '@sidaroth/sim/physarum';
     import { fieldStep, trailImpulse } from '@sidaroth/sim/physarum/lesson';
     import { verifyCamera } from './verify-camera.js';
+    import { verifyCheckpoint } from './verify-checkpoint.js';
     import { verifyGrid } from './verify-grid.js';
     import { verifyInspection } from './verify-inspection.js';
 
@@ -114,6 +115,7 @@
                 }
             }
             await verifyInspection(device);
+            await verifyCheckpoint(device);
             if (new URLSearchParams(location.search).has('uhd'))
                 await verifyGrid(device);
             const error = await device.popErrorScope();

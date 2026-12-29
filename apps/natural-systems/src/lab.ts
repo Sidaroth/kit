@@ -164,6 +164,14 @@ export async function startLab(
 
     return {
         render,
+        saveCheckpoint: () => model.saveCheckpoint(),
+        clearCheckpoint: () => model.clearCheckpoint(),
+        replayTick(settings?: Parameters<typeof model.configure>[0]) {
+            profiler.reset();
+            const tick = model.replayTick(settings);
+            render(0);
+            return tick;
+        },
         observe: profiler.observe,
         timestamps: device.features.has('timestamp-query'),
         async replace(next: Domain) {

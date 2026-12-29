@@ -30,7 +30,17 @@ The 13 × 11 field starts with 143 cells and 256 invocations. Select (13, 10) an
 
 Select a stage and **Source** to see the relevant line in the shader. The file buttons include the TypeScript dispatch, inspection shader and CPU example. [Build-time anchors](../../../packages/sim/shaders.mjs) check the source used by the solver. Run `pnpm lab` and open `/smoke.html` to compare all three ranges and seeded ties against WebGPU.
 
-The remaining lessons, checkpoint replay and developer panel below are planned.
+## Checkpoint replay
+
+**Save & step** pauses, saves the state before the next tick and runs that tick. Each replay starts from the same GPU checkpoint. The lab keeps the reference and latest result, including 480 × 270 thumbnails, settings and traces for the pinned agent (default 42). It recalls the camera and display settings. Auto output can still adapt to a resized window.
+
+Try changing only **Trail retained**. Predict which sensor values will change. Choose **Replay with edits** and expand both traces. The agent senses the previous field, so its decision and destination stay the same on this tick. Retention scales the new concentration after movement. A later tick can sense that difference. **Replay original** restores the saved settings. Step or play to continue from either result.
+
+**Replace & step** starts a new comparison. Discard, restart, a successful domain change or leaving the page releases the checkpoint. It lasts for one session. There is no timeline of edits or portable save file. See the [solver contract](../kit/sim.md#checkpoint-replay).
+
+## Future lessons and tools
+
+The remaining lessons and full developer panel below are planned.
 
 ## Learn and Inspect
 
@@ -47,7 +57,5 @@ Each lesson starts with a prediction, exposes the smallest useful example, subst
 **Diagnostic symbols.** Select by stable ID or nearest agent within a screen-space radius using a GPU reduction with deterministic tie-breaking. Pin and follow. Draw a heading arrow, dashed sensor rays, labelled L/F/R sample circles, turn arc, destination cross and highlighted cell stencil. Use distinct shapes and a collapsible legend. Split rays at wrap seams. Offer field, deposit-count, density and grid views. Show a sampled subset for population glyphs. Keep all diagnostics independently switchable and excluded from clean output.
 
 **Trace contract.** For a chosen tick record pre-move position, heading, wrapped sensor coordinates and cell indices, three sampled values, tie bit, chosen branch, new heading, destination, count and concentration before and after. Capture agent data inside the actual movement path, then gather cell data after the relevant dispatch. Tag every reply with tick and generation. While running, throttle readback through a bounded staging buffer. While paused, Step waits for a coherent trace. Keep a short history of scalars. Never read the entire field per frame for inspection.
-
-**Repeat this tick.** Before a teaching step, copy agents, current field, tick, settings, seed and pending inputs to one GPU checkpoint. Restore before each alternative. The other trail buffer and deposit counts are scratch and must be fully overwritten. Reuse memory for sequential A/B when dual runs are expensive. Keep a reference image and both traces. If memory is insufficient offer the small fixture explicitly.
 
 **Developer tools.** Include TypeScript source maps for kit and the app, original WGSL paths and line numbers, GPU object labels, shader compile errors with file and line context, validation scopes and a developer panel with pass order, dispatch dimensions, memory estimates, CPU time, GPU timestamps when supported and actual steps/s. Mark unavailable readings. Add development shader reload with last valid pipeline retained on errors. Never require an in-browser shader editor for v1.

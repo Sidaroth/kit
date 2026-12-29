@@ -1,3 +1,4 @@
+import { allocateCheckpoint } from './checkpoint.js';
 import { classicDomain, type Extent } from './domain.js';
 export { classicDomain, type Extent, type Domain } from './domain.js';
 import { checkedShader, createBufferPair } from '@sidaroth/gpu';
@@ -177,7 +178,54 @@ export async function createPhysarum(
         device.queue.writeBuffer(chemistry, 0, parameters, 0, 16);
     }
 
+    let checkpoint:
+        | {
+              buffers: Awaited<ReturnType<typeof allocateCheckpoint>>;
+              tick: number;
+              settings: Settings;
+          }
+        | undefined;
+    let saveRevision = 0;
+    function clearCheckpoint() {
+        saveRevision++;
+        checkpoint?.buffers.destroy();
+        checkpoint = undefined;
+    }
+
+    // Call at a submitted tick boundary. Reuse one slot for subsequent saves.
+    async function saveCheckpoint() {
+        const revision = ++saveRevision;
+        const savedSettings = { ...configured };
+        const savedTick = tick;
+        const buffers =
+            checkpoint?.buffers ??
+            (await allocateCheckpoint(device, agentCount * 16, fieldBytes));
+        if (revision !== saveRevision || tick !== savedTick) {
+            buffers.destroy();
+            throw new Error('Simulation changed while saving.');
+        }
+        const encoder = device.createCommandEncoder();
+        buffers.save(encoder, agents, field.read);
+        device.queue.submit([encoder.finish()]);
+        checkpoint = { buffers, tick, settings: savedSettings };
+        return tick;
+    }
+
+    // Restore and advance together so no observer can read stale scratch data.
+    function replayTick(settings?: Settings) {
+        if (!checkpoint) throw new Error('Save a checkpoint first.');
+        configure(settings ?? checkpoint.settings);
+        generation++;
+        tick = checkpoint.tick;
+        const encoder = device.createCommandEncoder();
+        checkpoint.buffers.restore(encoder, agents, field.read);
+        encodeTick(encoder);
+        device.queue.submit([encoder.finish()]);
+        return tick;
+    }
+
     function reset() {
+        clearCheckpoint();
         generation++;
         tick = 0;
         const data = new ArrayBuffer(agentCount * 16);
@@ -244,6 +292,9 @@ export async function createPhysarum(
 
     return {
         configure,
+        saveCheckpoint,
+        replayTick,
+        clearCheckpoint,
         reset,
         encodeTick,
         counts: deposits,
@@ -272,6 +323,8 @@ export async function createPhysarum(
         },
         currentField: () => field.read,
         destroy() {
+            generation++;
+            clearCheckpoint();
             inspector?.destroy();
             history.destroy();
             field.destroy();

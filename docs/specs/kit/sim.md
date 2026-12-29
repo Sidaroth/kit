@@ -69,6 +69,14 @@ Point selections accept optional `bounds` in world units. Left and top are inclu
 
 Only 240 bytes cross to the CPU per request. The lab limits live probes to ten per second and queues the newest request while a read is pending. Each record includes ID, tick, generation and settings in effect. A miss or reset during readback returns null. The app discards replies after a selection change. The [reference check](../../../apps/natural-systems/verify-inspection.js) verifies three steering branches, tie bits, wrapping, shared deposits, paused edits, nearest-ID ties and reset.
 
+## Checkpoint replay
+
+Await `saveCheckpoint()` between submitted ticks with the simulation paused. It returns the saved tick. One reusable [GPU slot](../../../packages/sim/src/checkpoint.ts) stores the active trail and all agent words, including random state. Budget 4 bytes per cell plus 16 per agent. The solver retains the configured settings for the next tick. Seed and domain are fixed for this solver. Classic has no brush queue yet.
+
+`replayTick(settings?)` submits restoration followed by one tick and returns its number. An override changes the current configuration while retaining the original snapshot. Restoring into the current read side works for either buffer parity. The normal tick clears deposits and overwrites the other field and decision history before inspection. Generation changes invalidate old probes. Reset, destruction or `clearCheckpoint()` releases the slot.
+
+The [smoke check](../../../apps/natural-systems/verify-checkpoint.js) compares exact state and traces over three ticks on one device. Floating point trajectories may vary across devices.
+
 ## Planned contract
 
-Expose dimensions, spacing and generation without copying the field. Add checkpoint restore. Keep a small CPU oracle in a separate import for lessons and tests. Validate the packed solver from an external consumer without Vue. Retain the [development GPU check](../../../apps/natural-systems/smoke.html) as an integration test.
+Expose dimensions, spacing and generation without copying the field. Keep a small CPU oracle in a separate import for lessons and tests. Validate the packed solver from an external consumer without Vue. Retain the [development GPU check](../../../apps/natural-systems/smoke.html) as an integration test.

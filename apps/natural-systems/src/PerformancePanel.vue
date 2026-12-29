@@ -13,6 +13,7 @@ const props = defineProps<{
     smooth: boolean;
     mode: number;
     markers: boolean;
+    checkpoint: boolean;
     grid: boolean;
 }>();
 const samples = shallowRef<Measurement[]>([]);
@@ -86,6 +87,7 @@ const rows = computed(() =>
 const memory = computed(() =>
     (
         (props.domain.fieldBytes +
+            (props.checkpoint ? props.domain.cells * 4 + population * 16 : 0) +
             population * (16 + 64) +
             props.output.width * props.output.height * 4) /
         1048576
@@ -150,7 +152,9 @@ const memory = computed(() =>
         </p>
         <p class="hint">
             Estimated minimum {{ memory }} MiB for the fields, agents, decision
-            history and one output texture.
+            history and one output texture{{
+                checkpoint ? ', including the checkpoint' : ''
+            }}.
         </p>
     </section>
 </template>

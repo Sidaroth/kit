@@ -5,6 +5,7 @@ import {
     onMounted,
     onUnmounted,
     reactive,
+    shallowRef,
     ref,
     watch,
 } from 'vue';
@@ -15,7 +16,8 @@ import { startLab, population, defaultDomain } from './lab';
 import PerformancePanel from './PerformancePanel.vue';
 import DomainControls from './DomainControls.vue';
 import { useCamera } from './camera';
-import { useInspection } from './inspection';
+import CheckpointComparison from './CheckpointComparison.vue';
+import { useInspection, type Sample } from './inspection';
 import TraceDetails from './TraceDetails.vue';
 import Learn from './Learn.vue';
 import AgentGlyph from './AgentGlyph.vue';
@@ -196,7 +198,84 @@ function animate(now: number) {
     frame = requestAnimationFrame(animate);
 }
 
+const saving = ref(false);
+const checkpointError = ref('');
+const saved = shallowRef<{
+    tick: number;
+    agent: number;
+    controls: typeof initial;
+    camera: typeof camera.value;
+    smooth: boolean;
+    output: number;
+    display: typeof debug;
+    inspecting: boolean;
+}>();
+const results = shallowRef<{ image: string; sample: Sample }[]>([]);
+function discard() {
+    lab?.clearCheckpoint();
+    saved.value = undefined;
+    results.value = [];
+    checkpointError.value = '';
+}
+
+function thumbnail(source: HTMLCanvasElement) {
+    const preview = document.createElement('canvas');
+    preview.width = 480;
+    preview.height = 270;
+    preview.getContext('2d')!.drawImage(source, 0, 0, 480, 270);
+    return preview.toDataURL();
+}
+
+async function compare(action: 'save' | 'original' | 'edited') {
+    if (!lab || !canvas.value || saving.value || pending.value) return;
+    saving.value = true;
+    running.value = false;
+    checkpointError.value = '';
+    try {
+        if (action === 'save') {
+            const start = await lab.saveCheckpoint();
+            saved.value = {
+                tick: start,
+                agent: selected.value ?? 42,
+                controls: { ...values },
+                camera: { ...camera.value },
+                smooth: smooth.value,
+                output: outputMode.value,
+                display: { ...debug },
+                inspecting: inspecting.value,
+            };
+            results.value = [];
+        }
+        const baseline = saved.value;
+        if (!baseline) return;
+        select(null);
+        last = 0;
+        clock.reset();
+        camera.value = { ...baseline.camera };
+        smooth.value = baseline.smooth;
+        outputMode.value = baseline.output;
+        Object.assign(debug, baseline.display);
+        inspecting.value = baseline.inspecting;
+        if (action === 'original') Object.assign(values, baseline.controls);
+        lab.view(view.value, debug.mode, debug.grid, debug.agents);
+        tick.value = lab.replayTick(
+            action === 'edited' ? settings.value : undefined,
+        );
+        // Copy before the browser presents and releases the WebGPU canvas texture.
+        const image = thumbnail(canvas.value);
+        const sample = await lab.inspect(baseline.agent);
+        if (!sample) throw new Error('Agent trace unavailable.');
+        results.value = [...results.value.slice(0, 1), { image, sample }];
+        if (inspecting.value) select(baseline.agent);
+    } catch (reason) {
+        checkpointError.value = String(reason);
+    } finally {
+        saving.value = false;
+    }
+}
+
 function restart() {
+    discard();
     const pinned = selected.value;
     select(null);
     lab?.reset();
@@ -228,7 +307,7 @@ async function changeDomain(next: Domain) {
 }
 
 function keydown(event: KeyboardEvent) {
-    if (learn.value || replacing.value) return;
+    if (learn.value || replacing.value || saving.value) return;
     if (
         event.target instanceof HTMLSelectElement ||
         event.target instanceof HTMLInputElement ||
@@ -254,7 +333,7 @@ async function fullscreen() {
 
 watch(settings, (updated) => lab?.configure(updated), { flush: 'sync' });
 watch(running, (playing) => {
-    if (!playing && !replacing.value) refresh(true);
+    if (!playing && !replacing.value && !saving.value) refresh(true);
     last = 0;
     clock.reset();
 });
@@ -286,7 +365,7 @@ onUnmounted(() => {
         ><small>EXPERIMENT 01 &nbsp; / &nbsp; WEBGPU</small>
         <button
             ref="learnButton"
-            :disabled="replacing"
+            :disabled="replacing || saving"
             class="primary"
             @click="toggleLearn"
         >
@@ -294,7 +373,7 @@ onUnmounted(() => {
         </button>
     </header>
     <Learn v-if="learn" :sample="trace" :tick="tick" :pending="pending" />
-    <main v-show="!learn" :inert="replacing">
+    <main v-show="!learn" :inert="replacing || saving">
         <section>
             <h1>Physarum</h1>
             <p>80,000 agents · Classic trail model · Seed 42</p>
@@ -398,7 +477,53 @@ onUnmounted(() => {
                 Grid {{ domain.grid.width }} × {{ domain.grid.height }} · Output
                 {{ view.output.width }} × {{ view.output.height }}</small
             >
+            <details class="checkpoint">
+                <summary>
+                    Checkpoint replay{{
+                        saved ? ' · from tick ' + saved.tick : ''
+                    }}
+                </summary>
+                <p class="hint">
+                    Save the current state and run one tick with agent #{{
+                        selected ?? 42
+                    }}. Change a slider, then replay from the same state and
+                    camera. Restarting or changing the world or grid clears the
+                    checkpoint.
+                </p>
+                <div class="tools">
+                    <button
+                        :disabled="!ready || pending"
+                        @click="compare('save')"
+                    >
+                        {{ saved ? 'Replace & step' : 'Save & step' }}
+                    </button>
+                    <template v-if="saved">
+                        <button
+                            :disabled="!ready || pending"
+                            @click="compare('edited')"
+                        >
+                            Replay with edits
+                        </button>
+                        <button
+                            :disabled="!ready || pending"
+                            @click="compare('original')"
+                        >
+                            Replay original
+                        </button>
+                        <button @click="discard">Discard</button>
+                    </template>
+                </div>
+                <p role="status" v-if="saving">Reading tick…</p>
+                <p role="alert" v-if="checkpointError">{{ checkpointError }}</p>
+                <CheckpointComparison :results="results" />
+            </details>
             <PerformancePanel
+                :key="
+                    results.length
+                        ? results[results.length - 1].sample.generation
+                        : 0
+                "
+                :checkpoint="!!saved"
                 v-if="ready && profiling && lab"
                 :lab="lab"
                 :domain="domain"
@@ -553,3 +678,12 @@ onUnmounted(() => {
         </aside>
     </main>
 </template>
+
+<style scoped>
+.checkpoint {
+    margin-top: 16px;
+}
+summary {
+    cursor: pointer;
+}
+</style>
