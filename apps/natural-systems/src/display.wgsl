@@ -2,6 +2,11 @@ struct View {
     size: vec2u,
     mode: u32,
     grid: u32,
+    origin: vec2f,
+    extent: vec2f,
+    outputSize: vec2f,
+    cellsPerCssPixel: f32,
+    smoothTrails: f32,
 }
 @group(0) @binding(0) var<storage, read> field: array<f32>;
 @group(0) @binding(1) var<uniform> view: View;
@@ -12,10 +17,30 @@ struct View {
     return vec4f(corners[i], 0, 1);
 }
 
+fn trail(cell: vec2i) -> f32 {
+    let size = vec2i(view.size);
+    let wrapped = (cell + size) % size;
+    return field[wrapped.y * size.x + wrapped.x];
+}
+
+// Trail samples live at cell centres. Interpolation affects display only.
+fn interpolateTrail(position: vec2f) -> f32 {
+    let centred = position - 0.5;
+    let base = vec2i(floor(centred));
+    let weight = fract(centred);
+    let top = mix(trail(base), trail(base + vec2i(1, 0)), weight.x);
+    let bottom = mix(trail(base + vec2i(0, 1)), trail(base + vec2i(1, 1)), weight.x);
+    return mix(top, bottom, weight.y);
+}
+
 @fragment fn fragment(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
-    let cell = vec2u(pixel.xy);
+    let position = view.origin + pixel.xy / view.outputSize * view.extent;
+    let cell = min(vec2u(position), view.size - vec2u(1));
     let index = cell.y * view.size.x + cell.x;
     var density = field[index];
+    if (view.mode == 0u && view.smoothTrails > 0.0) {
+        density = interpolateTrail(position);
+    }
     if (view.mode == 1u) {
         density = f32(counts[index]) * 2.0;
     }
@@ -45,7 +70,7 @@ struct View {
     let shape = array(vec2f(5,0),vec2f(-3,-2),vec2f(-3,2));
     let forward = vec2f(cos(angle),sin(angle));
     let delta = forward * shape[i].x + vec2f(-forward.y,forward.x) * shape[i].y;
-    let point = (position + delta) / vec2f(view.size) * 2.0 - 1.0;
+    let point = (position - view.origin + delta * view.cellsPerCssPixel) / view.extent * 2.0 - 1.0;
     return vec4f(point.x, -point.y, 0, 1);
 }
 

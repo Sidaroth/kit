@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { Sample } from './inspection';
-import { width, height } from './lab';
+import { cellSize, gridSize, type CameraView } from './camera';
+const { width, height } = gridSize;
 
 const props = defineProps<{
     sample: Sample;
@@ -10,6 +11,7 @@ const props = defineProps<{
     stencil: boolean;
     detail?: boolean;
     hideArrival?: boolean;
+    view?: CameraView;
 }>();
 const colours = ['#ffb775', '#9ef9de', '#d9acff'];
 function relative(delta: number, extent: number) {
@@ -18,7 +20,9 @@ function relative(delta: number, extent: number) {
 
 // Draw in a local unwrapped coordinate system. Repeat only at crossed canvas edges.
 const scale = computed(() =>
-    props.detail ? 72 / Math.max(4, props.sample.settings.range) : 1,
+    props.detail
+        ? 72 / Math.max(4, props.sample.settings.range)
+        : (props.view?.camera.zoom ?? 1),
 );
 const dx = (x: number) =>
     relative(x - props.sample.startX, width) * scale.value;
@@ -27,13 +31,21 @@ const dy = (y: number) =>
 const offsets = computed(() => {
     if (props.detail) return [[0, 0]];
     const { startX: x, startY: y, settings } = props.sample;
+    const camera = props.view?.camera;
     const pad = settings.range + 32;
     const copies = (v: number, limit: number) => [
         v,
         ...(v < pad ? [v + limit] : v > limit - pad ? [v - limit] : []),
     ];
     return copies(x, width).flatMap((a) =>
-        copies(y, height).map((b) => [a, b]),
+        copies(y, height).map((b) =>
+            camera
+                ? [
+                      (a - camera.x / cellSize) * camera.zoom,
+                      (b - camera.y / cellSize) * camera.zoom,
+                  ]
+                : [a, b],
+        ),
     );
 });
 const radius = computed(() => (props.detail ? 32 : 10));

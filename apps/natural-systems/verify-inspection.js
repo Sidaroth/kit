@@ -83,6 +83,20 @@ export async function verifyInspection(device) {
             });
             if (nearest?.id !== 0)
                 throw new Error('Nearest tie did not choose lowest ID');
+            if (
+                await probe({
+                    x: expected.x,
+                    y: expected.y,
+                    radius: 1,
+                    bounds: {
+                        left: 0,
+                        top: 0,
+                        right: expected.x - 0.1,
+                        bottom: height,
+                    },
+                })
+            )
+                throw new Error('Off-camera agent won a hit');
             if (await probe({ x: 4, y: 0, radius: 0.1 }))
                 throw new Error('Miss selected an agent');
         }

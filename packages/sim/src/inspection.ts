@@ -1,7 +1,14 @@
 import { checkedShader } from '@sidaroth/gpu';
 import { inspect } from './shaders.generated.js';
 
-export type Selection = number | { x: number; y: number; radius: number };
+export type Selection =
+    | number
+    | {
+          x: number;
+          y: number;
+          radius: number;
+          bounds?: { left: number; top: number; right: number; bottom: number };
+      };
 export type Trace = ReturnType<typeof decode>;
 
 function decode(data: Float32Array, height: number) {
@@ -59,7 +66,7 @@ export async function createInspector(
         compute: { module, entryPoint: 'inspect' },
     });
     const request = device.createBuffer({
-        size: 24,
+        size: 40,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
     const size = 15 * 16;
@@ -83,7 +90,7 @@ export async function createInspector(
             throw new Error(
                 'Finish the previous inspection before recording another.',
             );
-        const bytes = new ArrayBuffer(24);
+        const bytes = new ArrayBuffer(40);
         const direct = typeof selection === 'number';
         if (
             direct &&
@@ -103,6 +110,10 @@ export async function createInspector(
                 selection.radius,
                 selection.x,
                 selection.y,
+                selection.bounds?.left ?? 0,
+                selection.bounds?.top ?? 0,
+                selection.bounds?.right ?? width,
+                selection.bounds?.bottom ?? height,
             ]);
         device.queue.writeBuffer(request, 0, bytes);
         const buffers = [

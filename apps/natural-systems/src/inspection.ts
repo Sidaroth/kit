@@ -1,18 +1,9 @@
 import { ref, shallowRef } from 'vue';
 import type { Selection } from '@sidaroth/sim/physarum';
-import { width, height, type startLab } from './lab';
+import type { startLab } from './lab';
 
 type Lab = Awaited<ReturnType<typeof startLab>>;
 export type Sample = NonNullable<Awaited<ReturnType<Lab['inspect']>>>;
-
-export function pointerSelection(event: MouseEvent, element: HTMLElement) {
-    const rect = element.getBoundingClientRect();
-    const scale = Math.min(rect.width / width, rect.height / height);
-    const x = (event.clientX - rect.left - rect.width / 2) / scale + width / 2;
-    const y = (event.clientY - rect.top - rect.height / 2) / scale + height / 2;
-    if (x < 0 || y < 0 || x >= width || y >= height) return;
-    return { x, y, radius: 16 / scale };
-}
 
 export function useInspection(
     getLab: () => Lab | undefined,

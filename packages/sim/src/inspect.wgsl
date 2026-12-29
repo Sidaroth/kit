@@ -4,6 +4,8 @@ struct Request {
     id: u32,
     radius: f32,
     pointer: vec2f,
+    visibleMin: vec2f,
+    visibleMax: vec2f,
 }
 
 struct Agent {
@@ -38,7 +40,10 @@ fn inspect(@builtin(local_invocation_index) lane: u32) {
         candidates[lane] = miss;
         distances[lane] = request.radius * request.radius;
         for (var i = lane; i < arrayLength(&agents); i += 128u) {
-            let delta = agents[i].position - request.pointer;
+            // A nearby agent beyond the camera edge must not win a visible hit.
+            let position = agents[i].position;
+            if (any(position < request.visibleMin) || any(position >= request.visibleMax)) { continue; }
+            let delta = position - request.pointer;
             consider(lane, i, dot(delta, delta));
         }
         workgroupBarrier();

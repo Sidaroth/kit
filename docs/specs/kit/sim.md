@@ -57,6 +57,8 @@ Pass `inspection: true` to createPhysarum. The lab opts in so that a click after
 
 After at least one tick, call `const read = simulation.encodeInspection(encoder, selection)` with an ID or `{ x, y, radius }` in cell coordinates. Submit the encoder, then await `read()` exactly once before recording another inspection. Submit tick encoders in order. The [inspection kernel](../../../packages/sim/src/inspect.wgsl) reduces nearest candidates or bypasses selection for a direct ID. It gathers readings recorded during movement and the two field buffers from the last tick. No steering is recomputed.
 
+Point selections accept optional `bounds` in field cells. Left and top are inclusive, right and bottom exclusive. The 40-byte inspection uniform appends two vec2f corners after the pointer. The nearest-agent reduction skips hidden positions. Direct ID lookup remains valid outside the view.
+
 Only 240 bytes cross to the CPU per request. The lab limits live probes to ten per second and queues the newest request while a read is pending. Each record includes ID, tick, generation and settings in effect. A miss or reset during readback returns null. The app discards replies after a selection change. The [reference check](../../../apps/natural-systems/verify-inspection.js) verifies three steering branches, tie bits, wrapping, shared deposits, paused edits, nearest-ID ties and reset.
 
 ## Planned contract

@@ -12,7 +12,8 @@ import { fixedSteps } from '@sidaroth/core';
 import { degreesToRadians } from '@sidaroth/math';
 import { defaults } from '@sidaroth/sim/physarum';
 import { startLab, population } from './lab';
-import { pointerSelection, useInspection } from './inspection';
+import { useCamera, gridSize } from './camera';
+import { useInspection } from './inspection';
 import TraceDetails from './TraceDetails.vue';
 import Learn from './Learn.vue';
 import AgentGlyph from './AgentGlyph.vue';
@@ -122,14 +123,26 @@ function pin(id: number) {
     select(id);
 }
 
-function pick(event: MouseEvent) {
-    if (!ready.value || !canvas.value) return;
-    const hit = pointerSelection(event, canvas.value);
-    if (!hit) return;
+const {
+    camera,
+    view,
+    overlayStyle,
+    outputMode,
+    smooth,
+    dragging,
+    zoom,
+    reset,
+    wheel,
+    down,
+    move,
+    end,
+    keys,
+} = useCamera(canvas, (hit) => {
+    if (!ready.value) return;
     running.value = false;
     inspecting.value = true;
     select(hit);
-}
+});
 
 function closeInspection() {
     inspecting.value = false;
@@ -141,8 +154,18 @@ watch(selected, (id) => {
     if (id !== null) idInput.value = id;
 });
 watch(
-    () => [debug.mode, debug.grid, debug.agents],
-    () => lab?.view(debug.mode, debug.grid, debug.agents),
+    () => [
+        view.value,
+        debug.mode,
+        debug.grid,
+        debug.agents,
+        ready.value,
+        learn.value,
+    ],
+    () => {
+        if (ready.value && !learn.value)
+            lab?.view(view.value, debug.mode, debug.grid, debug.agents);
+    },
 );
 
 function fail(message: string) {
@@ -213,6 +236,7 @@ onMounted(async () => {
         lab = await startLab(canvas.value!, fail);
         if (error.value) return;
         lab.configure(settings.value);
+        lab.view(view.value, debug.mode, debug.grid, debug.agents);
         ready.value = true;
         restart();
         window.addEventListener('keydown', keydown);
@@ -245,15 +269,24 @@ onUnmounted(() => {
             <div ref="stage" class="stage">
                 <canvas
                     ref="canvas"
-                    @click="pick"
+                    tabindex="0"
+                    :class="{ dragging, zoomed: camera.zoom > 1 }"
+                    @keydown="keys"
+                    @wheel="wheel"
+                    @pointerdown="down"
+                    @pointermove="move"
+                    @pointerup="end"
+                    @pointercancel="end"
+                    @lostpointercapture="end"
                     title="Click near a trail to inspect the nearest agent"
-                    width="1280"
-                    height="720"
+                    aria-describedby="camera-help"
                     aria-label="Physarum trail density"
                 ></canvas>
                 <AgentGlyph
                     v-if="trace && debug.overlay"
                     :sample="trace"
+                    :view="view"
+                    :style="overlayStyle"
                     v-bind="glyph"
                 />
                 <p v-if="!ready" role="status">
@@ -290,6 +323,45 @@ onUnmounted(() => {
                 </button>
                 <output>Tick {{ tick }}</output>
             </nav>
+            <div class="tools camera" role="group" aria-label="Camera">
+                <button
+                    aria-label="Zoom out"
+                    :disabled="camera.zoom <= 1"
+                    @click="zoom(0.5)"
+                >
+                    −
+                </button>
+                <small>{{ Number(camera.zoom.toFixed(2)) }}×</small>
+                <button
+                    aria-label="Zoom in"
+                    :disabled="camera.zoom >= 16"
+                    @click="zoom(2)"
+                >
+                    +
+                </button>
+                <button @click="reset">Fit world</button>
+                <label
+                    >Output
+                    <select v-model.number="outputMode">
+                        <option :value="0">Auto · up to UHD</option>
+                        <option :value="80">720p</option>
+                        <option :value="120">1080p</option>
+                        <option :value="240">4K UHD</option>
+                    </select>
+                </label>
+                <label
+                    ><input type="checkbox" v-model="smooth" />Smooth
+                    trails</label
+                >
+            </div>
+            <small
+                >Grid {{ gridSize.width }} × {{ gridSize.height }} · Output
+                {{ view.output.width }} × {{ view.output.height }}</small
+            >
+            <p class="hint" id="camera-help">
+                Wheel to zoom, drag to pan. With the canvas focused, use + / −,
+                arrow keys and 0 to fit.
+            </p>
             <p v-if="!inspecting" class="hint">
                 Click the simulation to pause and inspect the nearest agent.
             </p>

@@ -48,9 +48,9 @@ function move(event: KeyboardEvent) {
 <template>
     <h1>From a pixel to an invocation</h1>
     <p>
-        In the lab, one canvas pixel displays one trail cell. The diffusion
-        shader computes that cell before the display shader colours it. Which
-        invocations actually write a value?
+        The diffusion shader computes one trail cell per active invocation. The
+        display shader maps the camera view to output pixels. Which invocations
+        actually write a value?
     </p>
     <LessonSplit>
         <template #specimen>

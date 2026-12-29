@@ -1,9 +1,9 @@
 import { createPhysarum, type Selection } from '@sidaroth/sim/physarum';
 import display from './display.wgsl?raw';
 
+import { cellSize, gridSize, type CameraView } from './camera';
 export const population = 80_000;
-export const width = 1280;
-export const height = 720;
+export const { width, height } = gridSize;
 
 export async function startLab(
     canvas: HTMLCanvasElement,
@@ -43,10 +43,10 @@ export async function startLab(
         fragment: { module, entryPoint: 'fragment', targets: [{ format }] },
     });
     const dimensions = device.createBuffer({
-        size: 16,
+        size: 48,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
-    device.queue.writeBuffer(dimensions, 0, new Uint32Array([width, height]));
+
     const markers = await device.createRenderPipelineAsync({
         layout: 'auto',
         vertex: {
@@ -116,12 +116,30 @@ export async function startLab(
 
     return {
         render,
-        view(mode: number, grid: boolean, agents: boolean) {
+        view(view: CameraView, mode: number, grid: boolean, agents: boolean) {
+            const { camera, output, pixelsPerUnit, smooth } = view;
+            if (canvas.width !== output.width) canvas.width = output.width;
+            if (canvas.height !== output.height) canvas.height = output.height;
             showAgents = agents;
             device.queue.writeBuffer(
                 dimensions,
                 0,
                 new Uint32Array([width, height, mode, Number(grid)]),
+            );
+            // Map backing pixels to field coordinates once per camera edit.
+            device.queue.writeBuffer(
+                dimensions,
+                16,
+                new Float32Array([
+                    camera.x / cellSize,
+                    camera.y / cellSize,
+                    camera.width / cellSize,
+                    camera.height / cellSize,
+                    output.width,
+                    output.height,
+                    1 / (pixelsPerUnit * cellSize),
+                    Number(smooth),
+                ]),
             );
             render(0);
         },

@@ -1,6 +1,12 @@
 # Simulation framework
 
-**Current scope.** One experiment runs at a fixed 1280 × 720 grid with cell coordinates, four live sliders, pause, step, restart and canvas fullscreen. The following contract describes the target framework. Keep the first implementation small until another model exercises it.
+**Current scope.** One experiment runs at a fixed 1280 × 720 grid with cell coordinates, four live sliders, pause, step, restart and canvas fullscreen. [Camera controls](../../../apps/natural-systems/src/camera.ts) and canvas resolution are independent of the solver. The following contract describes the target framework. Keep the first implementation small until another model exercises it.
+
+## Camera controls in Classic
+
+Zoom from 1× to 16× with the wheel at the pointer or the buttons about the centre. Drag to pan within the world. With the canvas focused, use + and − to zoom, arrows to pan by 10% of the current view and 0 to fit. Touch users can zoom with the buttons and drag while zoomed. Click or tap to inspect. A drag of four CSS pixels or more suppresses picking. Agent picking excludes letterboxing and off-camera candidates. The 16 CSS pixel radius is converted to cells at the current zoom.
+
+The camera rectangle uses world units. The Classic adapter currently fixes one world unit per cell. The fitted CSS viewport and backing store share the same aspect ratio, so pointer conversion can invert the fitted CSS scale directly. The display pass transforms backing pixel centres into the same camera rectangle. Learn preserves the camera and leaves the run paused. The [smoke test](../../../apps/natural-systems/verify-camera.js) compares seeded agent traces with and without a view change.
 
 ## Natural Systems experiment adapter
 
