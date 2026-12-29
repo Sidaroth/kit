@@ -4,7 +4,11 @@
 <pre>Checking WebGPU…</pre>
 <script type="module">
     import { createPhysarum, defaults } from '@sidaroth/sim/physarum';
-    import { fieldStep, trailImpulse } from '@sidaroth/sim/physarum/lesson';
+    import {
+        compareSteering,
+        fieldStep,
+        trailImpulse,
+    } from '@sidaroth/sim/physarum/lesson';
     import { verifyCamera } from './verify-camera.js';
     import { verifyCheckpoint } from './verify-checkpoint.js';
     import { verifyGrid } from './verify-grid.js';
@@ -116,6 +120,21 @@
             }
             await verifyInspection(device);
             await verifyCheckpoint(device);
+            for (const turn of [0, defaults.turn]) {
+                const [a, b] = await compareSteering(device, 32, turn);
+                const identical = a.field.every((v, i) => v === b.field[i]);
+                if (identical !== (turn === 0))
+                    throw new Error('Steering control mismatch');
+                let total = 0;
+                for (let i = 0; i < 40; i++) total = (total + 4800) * 0.945;
+                for (const run of [a, b]) {
+                    if (
+                        run.tick !== 40 ||
+                        Math.abs(run.mass - total) > total * 1e-5
+                    )
+                        throw new Error('Unexpected emergence lesson total');
+                }
+            }
             if (new URLSearchParams(location.search).has('uhd'))
                 await verifyGrid(device);
             const error = await device.popErrorScope();

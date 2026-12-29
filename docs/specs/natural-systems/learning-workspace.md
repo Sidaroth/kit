@@ -30,6 +30,14 @@ The 13 × 11 field starts with 143 cells and 256 invocations. Select (13, 10) an
 
 Select a stage and **Source** to see the relevant line in the shader. The file buttons include the TypeScript dispatch, inspection shader and CPU example. [Build-time anchors](../../../packages/sim/shaders.mjs) check the source used by the solver. Run `pnpm lab` and open `/smoke.html` to compare all three ranges and seeded ties against WebGPU.
 
+## Why do trails emerge?
+
+Choose **Learn → Trail emergence**. Predict which field will concentrate a larger fraction of its trail in its densest tenth of cells. The [experiment](../../../apps/natural-systems/src/EmergenceLesson.vue) runs on WebGPU in isolation. It leaves your paused lab and its checkpoint intact. Both runs use the same full-world view and colour scale.
+
+The solver scatters agents with seeded random headings, lets them travel straight for eight ticks and saves a checkpoint. A continues straight and B changes only the magnitude of each turn. Try 0° as a control, then 22.5° after 1, 32, 96 and 192 additional ticks. Compare the spatial patterns and follow **View turn**, **View deposit** and **View decay** to the executed WGSL.
+
+The periodic average preserves total mass before decay. Each tick therefore leaves approximately 0.945 × (previous total + 4,800) units regardless of the paths taken. The bars show how much of that total resides in the 5,760 cells with highest concentration, ranked separately for each field. A difference below one percentage point counts as about equal for this prediction. Inspect the pictures too. Concentration alone cannot distinguish a network from a single dense patch.
+
 ## Checkpoint replay
 
 **Save & step** pauses, saves the state before the next tick and runs that tick. Each replay starts from the same GPU checkpoint. The lab keeps the reference and latest result, including 480 × 270 thumbnails, settings and traces for the pinned agent (default 42). It recalls the camera and display settings. Auto output can still adapt to a resized window.

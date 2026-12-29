@@ -8,10 +8,12 @@ import SourceReader from './SourceReader.vue';
 import SpecimenMap from './SpecimenMap.vue';
 import AgentGlyph from './AgentGlyph.vue';
 import FieldLesson from './FieldLesson.vue';
+import EmergenceLesson from './EmergenceLesson.vue';
 const lessons = [
     'Agent steering',
     'GPU invocations',
     'Diffusion and decay',
+    'Trail emergence',
 ] as const;
 const lesson = ref<(typeof lessons)[number]>('Agent steering');
 
@@ -81,6 +83,7 @@ const side = computed(() => trace.value.sensors[2]);
         </div>
         <InvocationLesson v-if="lesson === 'GPU invocations'" />
         <FieldLesson v-else-if="lesson === 'Diffusion and decay'" />
+        <EmergenceLesson v-else-if="lesson === 'Trail emergence'" />
         <template v-else>
             <h1>Why did it turn?</h1>
             <div class="switch">

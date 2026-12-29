@@ -38,9 +38,10 @@ export async function createPhysarum(
         seed: number;
         world?: Extent;
         inspection?: boolean;
+        start?: 'ring' | 'scatter';
     },
 ) {
-    const { width, height, agentCount, seed } = options;
+    const { width, height, agentCount, seed, start = 'ring' } = options;
     const domain = classicDomain({ width, height }, options.world);
     const { world } = domain;
     const limit = Math.min(
@@ -239,11 +240,18 @@ export async function createPhysarum(
 
         for (let i = 0; i < agentCount; i++) {
             const angle = 2 * Math.PI * random();
-            const radius =
-                (0.28 + 0.08 * random()) * Math.min(world.width, world.height);
-            floats[i * 4] = world.width / 2 + radius * Math.cos(angle);
-            floats[i * 4 + 1] = world.height / 2 + radius * Math.sin(angle);
-            floats[i * 4 + 2] = angle + Math.PI + (random() - 0.5) * 1.6;
+            if (start === 'scatter') {
+                floats[i * 4] = random() * world.width;
+                floats[i * 4 + 1] = random() * world.height;
+                floats[i * 4 + 2] = angle;
+            } else {
+                const radius =
+                    (0.28 + 0.08 * random()) *
+                    Math.min(world.width, world.height);
+                floats[i * 4] = world.width / 2 + radius * Math.cos(angle);
+                floats[i * 4 + 1] = world.height / 2 + radius * Math.sin(angle);
+                floats[i * 4 + 2] = angle + Math.PI + (random() - 0.5) * 1.6;
+            }
             integers[i * 4 + 3] = state;
         }
 

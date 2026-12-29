@@ -104,6 +104,10 @@ then choose **Replay with edits**. Compare the two trail concentrations under **
 **Replay original** restores the saved sliders and repeats the same tick. See the
 [replay guide](docs/specs/natural-systems/learning-workspace.md#checkpoint-replay).
 
+Choose **Learn → Trail emergence** to compare straight travel and trail following
+over up to 192 ticks. The [fourth lesson](docs/specs/natural-systems/learning-workspace.md#why-do-trails-emerge)
+uses a separate WebGPU checkpoint.
+
 ### Read a tick
 
 1. [The clock](packages/core/src/sim/fixedSteps.ts) converts elapsed seconds into 60 Hz ticks.
