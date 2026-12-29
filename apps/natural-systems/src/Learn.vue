@@ -2,9 +2,12 @@
 import { computed, ref, watch } from 'vue';
 import { specimen, referenceTick } from '@sidaroth/sim/physarum/lesson';
 import type { Sample } from './inspection';
+import InvocationLesson from './InvocationLesson.vue';
+import LessonSplit from './LessonSplit.vue';
 import SourceReader from './SourceReader.vue';
 import SpecimenMap from './SpecimenMap.vue';
 import AgentGlyph from './AgentGlyph.vue';
+const gridLesson = ref(false);
 
 const props = defineProps<{
     sample: Sample | null;
@@ -57,380 +60,387 @@ const total = computed(() =>
     ),
 );
 const side = computed(() => trace.value.sensors[2]);
-const split = ref(46);
-const workspace = ref<HTMLElement>();
-function resize(value: number) {
-    split.value = Math.round(Math.min(62, Math.max(34, value)));
-}
-function drag(event: PointerEvent) {
-    const bar = event.currentTarget as HTMLElement;
-    if (!bar.hasPointerCapture(event.pointerId)) return;
-    const rect = workspace.value!.getBoundingClientRect();
-    resize((100 * (event.clientX - rect.left)) / rect.width);
-}
 </script>
 <template>
     <main class="learn">
-        <small>PHYSARUM &nbsp; / &nbsp; ONE TICK · CLASSIC</small>
-        <h1>Why did it turn?</h1>
-        <div class="switch">
-            <button :aria-pressed="!pinned" @click="usePinned = false">
-                Worked example
+        <div class="switch" role="group" aria-label="Lessons">
+            <button :aria-pressed="!gridLesson" @click="gridLesson = false">
+                Agent steering
             </button>
-            <button
-                v-if="sample && sample.tick === tick"
-                :aria-pressed="!!pinned"
-                @click="usePinned = true"
-            >
-                Agent #{{ sample.id }} · tick {{ tick }}
+            <button :aria-pressed="gridLesson" @click="gridLesson = true">
+                GPU invocations
             </button>
-            <span v-else class="hint">{{
-                pending
-                    ? 'Reading agent…'
-                    : 'Pin an agent in the lab to study its last tick here.'
-            }}</span>
         </div>
-        <div ref="workspace" class="split" :style="{ '--split': split + '%' }">
-            <section class="specimen">
-                <small>{{
-                    pinned
-                        ? 'GPU TRACE · PAUSED'
-                        : 'CPU REFERENCE · 9 × 7 CELLS'
-                }}</small>
-                <div class="lens" v-if="pinned">
-                    <AgentGlyph
-                        :sample="pinned"
-                        rays
-                        detail
-                        :heading="revealed"
-                        :hide-arrival="!revealed"
-                        :stencil="index >= 4"
-                    />
-                </div>
-                <SpecimenMap
-                    v-else
-                    :input="input"
-                    :trace="example"
-                    :reveal="revealed"
-                    :cells="index >= 4"
-                />
-                <p class="hint">
-                    White dot · start
-                    {{
-                        pinned ? '' : 'facing east · numbers show the old trail'
-                    }}
-                    <template v-if="revealed"> · pink cross · arrival</template
-                    ><template v-if="index >= 4">
-                        · blue cells · averaging area</template
-                    >
-                </p>
-                <label v-if="!pinned"
-                    >Sensor distance
-                    <output
-                        >{{ range }}
-                        {{ range === 1 ? 'cell' : 'cells' }}</output
-                    >
-                    <input
-                        type="range"
-                        min="1"
-                        max="3"
-                        step="1"
-                        v-model.number="range"
-                    />
-                </label>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Sensor</th>
-                            <th>Cell (x, y)</th>
-                            <th>Trail</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr
-                            v-for="(sensor, i) in trace.sensors"
-                            :key="sensor.label"
-                        >
-                            <td>{{ ['Left', 'Forward', 'Right'][i] }}</td>
-                            <td>{{ sensor.column }}, {{ sensor.row }}</td>
-                            <td>
-                                {{
-                                    sensor.value
-                                        .toPrecision(9)
-                                        .replace(/\.0+$/, '')
-                                }}
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-                <div v-if="index >= 4">
-                    <p class="hint">
-                        Old trail + fresh deposits · destination in the centre
-                    </p>
-                    <div class="matrix">
-                        <span v-for="(cell, i) in trace.stencil" :key="i">{{
-                            fmt(
-                                cell.before +
-                                    cell.count * trace.settings.deposit,
-                            )
-                        }}</span>
-                    </div>
-                </div>
-            </section>
-            <div
-                class="divider"
-                role="separator"
-                aria-label="Resize specimen"
-                aria-orientation="vertical"
-                tabindex="0"
-                aria-valuemin="34"
-                aria-valuemax="62"
-                :aria-valuenow="split"
-                @keydown.left.prevent="resize(split - 2)"
-                @keydown.right.prevent="resize(split + 2)"
-                @pointerdown="
-                    ($event.currentTarget as HTMLElement).setPointerCapture(
-                        $event.pointerId,
-                    )
-                "
-                @pointermove="drag"
-            ></div>
-            <article>
-                <div class="switch">
-                    <button :aria-pressed="!source" @click="source = false">
-                        Model
-                    </button>
-                    <button :aria-pressed="source" @click="source = true">
-                        Source
-                    </button>
-                </div>
-                <nav aria-label="Tick stages">
-                    <button
-                        v-for="(name, i) in stages"
-                        :key="name"
-                        :aria-pressed="index === i"
-                        @click="go(i)"
-                    >
-                        {{ name }}
-                    </button>
-                </nav>
-                <SourceReader v-if="source" :stage="stage" :key="stage" />
-                <template v-else>
-                    <h2>
-                        {{
-                            [
-                                'Which way will it go?',
-                                'Choose a heading',
-                                'Follow the new heading',
-                                'Count arrivals',
-                                'Share the trail',
-                                'Keep a fraction',
-                            ][index]
-                        }}
-                    </h2>
-                    <template v-if="stage === 'sense'">
-                        <p v-if="!pinned">
-                            Two identical agents share the white dot. Each reads
-                            three cells before either moves. The forward ray
-                            crosses the right edge and continues on the left.
-                        </p>
-                        <p v-else>
-                            These are the readings saved by the movement shader
-                            at tick {{ pinned.tick }}. Each ray starts at the
-                            white dot, before the agent moved.
-                        </p>
-                        <p>
-                            The strongest reading wins. If forward shares first
-                            place, the agent keeps its heading. A tie between
-                            stronger sides uses a seeded bit.
-                        </p>
-                        <div class="switch">
-                            <button
-                                v-for="choice in ['Left', 'Straight', 'Right']"
-                                :key="choice"
-                                @click="predict(choice)"
+        <InvocationLesson v-if="gridLesson" />
+        <template v-else>
+            <h1>Why did it turn?</h1>
+            <div class="switch">
+                <button :aria-pressed="!pinned" @click="usePinned = false">
+                    Worked example
+                </button>
+                <button
+                    v-if="sample && sample.tick === tick"
+                    :aria-pressed="!!pinned"
+                    @click="usePinned = true"
+                >
+                    Agent #{{ sample.id }} · tick {{ tick }}
+                </button>
+                <span v-else class="hint">{{
+                    pending
+                        ? 'Reading agent…'
+                        : 'Pin an agent in the lab to study its last tick here.'
+                }}</span>
+            </div>
+            <LessonSplit
+                ><template #specimen>
+                    <section class="specimen">
+                        <small>{{
+                            pinned
+                                ? 'GPU TRACE · PAUSED'
+                                : 'CPU REFERENCE · 9 × 7 CELLS'
+                        }}</small>
+                        <div class="lens" v-if="pinned">
+                            <AgentGlyph
+                                :sample="pinned"
+                                rays
+                                detail
+                                :heading="revealed"
+                                :hide-arrival="!revealed"
+                                :stencil="index >= 4"
+                            />
+                        </div>
+                        <SpecimenMap
+                            v-else
+                            :input="input"
+                            :trace="example"
+                            :reveal="revealed"
+                            :cells="index >= 4"
+                        />
+                        <p class="hint">
+                            White dot · start
+                            {{
+                                pinned
+                                    ? ''
+                                    : 'facing east · numbers show the old trail'
+                            }}
+                            <template v-if="revealed">
+                                · pink cross · arrival</template
+                            ><template v-if="index >= 4">
+                                · blue cells · averaging area</template
                             >
-                                {{ choice }}
+                        </p>
+                        <label v-if="!pinned"
+                            >Sensor distance
+                            <output
+                                >{{ range }}
+                                {{ range === 1 ? 'cell' : 'cells' }}</output
+                            >
+                            <input
+                                type="range"
+                                min="1"
+                                max="3"
+                                step="1"
+                                v-model.number="range"
+                            />
+                        </label>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Sensor</th>
+                                    <th>Cell (x, y)</th>
+                                    <th>Trail</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr
+                                    v-for="(sensor, i) in trace.sensors"
+                                    :key="sensor.label"
+                                >
+                                    <td>
+                                        {{ ['Left', 'Forward', 'Right'][i] }}
+                                    </td>
+                                    <td>
+                                        {{ sensor.column }}, {{ sensor.row }}
+                                    </td>
+                                    <td>
+                                        {{
+                                            sensor.value
+                                                .toPrecision(9)
+                                                .replace(/\.0+$/, '')
+                                        }}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div v-if="index >= 4">
+                            <p class="hint">
+                                Old trail + fresh deposits · destination in the
+                                centre
+                            </p>
+                            <div class="matrix">
+                                <span
+                                    v-for="(cell, i) in trace.stencil"
+                                    :key="i"
+                                    >{{
+                                        fmt(
+                                            cell.before +
+                                                cell.count *
+                                                    trace.settings.deposit,
+                                        )
+                                    }}</span
+                                >
+                            </div>
+                        </div>
+                    </section></template
+                >
+                <article>
+                    <div class="switch">
+                        <button :aria-pressed="!source" @click="source = false">
+                            Model
+                        </button>
+                        <button :aria-pressed="source" @click="source = true">
+                            Source
+                        </button>
+                    </div>
+                    <nav aria-label="Tick stages">
+                        <button
+                            v-for="(name, i) in stages"
+                            :key="name"
+                            :aria-pressed="index === i"
+                            @click="go(i)"
+                        >
+                            {{ name }}
+                        </button>
+                    </nav>
+                    <SourceReader v-if="source" :stage="stage" :key="stage" />
+                    <template v-else>
+                        <h2>
+                            {{
+                                [
+                                    'Which way will it go?',
+                                    'Choose a heading',
+                                    'Follow the new heading',
+                                    'Count arrivals',
+                                    'Share the trail',
+                                    'Keep a fraction',
+                                ][index]
+                            }}
+                        </h2>
+                        <template v-if="stage === 'sense'">
+                            <p v-if="!pinned">
+                                Two identical agents share the white dot. Each
+                                reads three cells before either moves. The
+                                forward ray crosses the right edge and continues
+                                on the left.
+                            </p>
+                            <p v-else>
+                                These are the readings saved by the movement
+                                shader at tick {{ pinned.tick }}. Each ray
+                                starts at the white dot, before the agent moved.
+                            </p>
+                            <p>
+                                The strongest reading wins. If forward shares
+                                first place, the agent keeps its heading. A tie
+                                between stronger sides uses a seeded bit.
+                            </p>
+                            <div class="switch">
+                                <button
+                                    v-for="choice in [
+                                        'Left',
+                                        'Straight',
+                                        'Right',
+                                    ]"
+                                    :key="choice"
+                                    @click="predict(choice)"
+                                >
+                                    {{ choice }}
+                                </button>
+                            </div>
+                            <h3>Finding the right sensor</h3>
+                            <p>
+                                Angles increase clockwise because y increases
+                                down the screen. WGSL uses radians. Multiply
+                                degrees by π / 180.
+                            </p>
+                            <div class="formula">
+                                θ = {{ degrees(trace.startHeading) }}° +
+                                {{ degrees(trace.settings.sensorAngle) }}°<br />
+                                ({{ fmt(trace.startX) }},
+                                {{ fmt(trace.startY) }}) +
+                                {{ trace.settings.range }} × (cos θ, sin θ)<br />
+                                ≈ ({{ fmt(side.x) }}, {{ fmt(side.y) }}) after
+                                wrapping
+                            </div>
+                            <p>
+                                Drop the fractional part to read cell ({{
+                                    side.column
+                                }}, {{ side.row }}). In <code>sense</code>, the
+                                returned vector stores the trail in its third
+                                component, <code>.z</code>.
+                            </p>
+                        </template>
+                        <template v-else-if="stage === 'turn'">
+                            <p role="status">
+                                <template v-if="prediction">{{
+                                    prediction === trace.decision
+                                        ? 'Correct.'
+                                        : 'You predicted ' +
+                                          prediction.toLowerCase() +
+                                          '.'
+                                }}</template>
+                                Decision · <strong>{{ trace.decision }}</strong>
+                            </p>
+                            <p v-if="trace.tieBit !== null">
+                                Both sides beat forward equally. The updated
+                                random state has high bit {{ trace.tieBit }},
+                                which chooses
+                                {{ trace.decision.toLowerCase() }}.
+                            </p>
+                            <p v-else-if="trace.decision === 'Straight'">
+                                Forward matched or beat both sides, so the
+                                shader skipped rotation.
+                            </p>
+                            <p v-else>
+                                {{ trace.decision }} had the strongest signal.
+                                The shader rotates by a fixed amount, regardless
+                                of how much stronger the signal was.
+                            </p>
+                            <div class="formula">
+                                heading + choice × turn<br />{{
+                                    degrees(trace.startHeading)
+                                }}° + ({{
+                                    trace.decision === 'Straight'
+                                        ? 0
+                                        : trace.decision === 'Right'
+                                          ? 1
+                                          : -1
+                                }}
+                                × {{ degrees(trace.settings.turn) }}°) ≈
+                                {{ degrees(trace.heading) }}°
+                            </div>
+                            <p>
+                                Left uses −1, straight uses 0 and right uses +1.
+                                The sensor angle controls where the agent looks.
+                                The turn angle controls how far it rotates.
+                            </p>
+                        </template>
+                        <template v-else-if="stage === 'move'">
+                            <p>
+                                Move along the new heading, wrapping each
+                                coordinate at the field edge. Positions stay
+                                fractional even though the trail lives on a
+                                grid.
+                            </p>
+                            <div class="formula">
+                                θ ≈ {{ degrees(trace.heading) }}°<br />({{
+                                    fmt(trace.startX)
+                                }}, {{ fmt(trace.startY) }}) +
+                                {{ trace.settings.stride }} × (cos θ, sin θ)<br />≈
+                                ({{ fmt(trace.x) }}, {{ fmt(trace.y) }}) after
+                                wrapping
+                            </div>
+                        </template>
+                        <template v-else-if="stage === 'deposit'">
+                            <p>
+                                Each arrival adds one count at ({{
+                                    Math.floor(trace.x)
+                                }}, {{ Math.floor(trace.y) }}).
+                                <code>atomicAdd</code> keeps simultaneous
+                                arrivals from overwriting one another.
+                            </p>
+                            <div class="formula">
+                                old trail + count × deposit<br />{{
+                                    fmt(trace.before)
+                                }}
+                                + {{ trace.count }} ×
+                                {{ trace.settings.deposit }} ≈
+                                {{
+                                    fmt(
+                                        trace.before +
+                                            trace.count *
+                                                trace.settings.deposit,
+                                    )
+                                }}
+                            </div>
+                            <p>
+                                Counts live in a separate buffer. No agent can
+                                smell these deposits until the next tick.
+                            </p>
+                        </template>
+                        <template v-else-if="stage === 'diffuse'">
+                            <p>
+                                The second dispatch gives each cell one
+                                invocation. It reads the old field and the
+                                completed deposit counts in a 3 × 3 square,
+                                wrapping across edges.
+                            </p>
+                            <div class="formula">
+                                mean = sum / 9<br />{{ fmt(total) }} / 9 ≈
+                                {{ fmt(total / 9) }}
+                            </div>
+                            <p>
+                                Writing the result to a second field prevents
+                                neighbouring invocations from reading a mixture
+                                of old and new values.
+                            </p>
+                        </template>
+                        <template v-else>
+                            <p>
+                                The field keeps
+                                {{ fmt(trace.settings.retention * 100) }}% of
+                                the average each tick. This happens in the same
+                                shader as diffusion.
+                            </p>
+                            <div class="formula">
+                                mean × retention<br />{{ fmt(total / 9) }} ×
+                                {{ fmt(trace.settings.retention) }} ≈
+                                {{ fmt(trace.after) }}
+                            </div>
+                            <p v-if="!pinned">
+                                Try another sensor distance. The field stays
+                                fixed. Which reading changes, and where will the
+                                agents deposit now?
+                            </p>
+                            <p v-else>
+                                Return to the paused lab, change sensor distance
+                                and step once. Compare the new readings. Both
+                                position and field may have changed too.
+                            </p>
+                        </template>
+                        <div class="switch">
+                            <button @click="source = true">
+                                View
+                                {{
+                                    stage === 'sense'
+                                        ? 'sense'
+                                        : index < 4
+                                          ? 'moveAgent'
+                                          : 'diffuse'
+                                }}
+                                source
+                            </button>
+                            <button
+                                v-if="index < 5"
+                                class="primary"
+                                @click="go(index + 1)"
+                            >
+                                Next · {{ stages[index + 1] }} →
+                            </button>
+                            <button
+                                v-else
+                                @click="
+                                    go(0);
+                                    revealed = false;
+                                    prediction = '';
+                                "
+                            >
+                                Start again
                             </button>
                         </div>
-                        <h3>Finding the right sensor</h3>
-                        <p>
-                            Angles increase clockwise because y increases down
-                            the screen. WGSL uses radians. Multiply degrees by π
-                            / 180.
-                        </p>
-                        <div class="formula">
-                            θ = {{ degrees(trace.startHeading) }}° +
-                            {{ degrees(trace.settings.sensorAngle) }}°<br />
-                            ({{ fmt(trace.startX) }}, {{ fmt(trace.startY) }}) +
-                            {{ trace.settings.range }} × (cos θ, sin θ)<br />
-                            ≈ ({{ fmt(side.x) }}, {{ fmt(side.y) }}) after
-                            wrapping
-                        </div>
-                        <p>
-                            Drop the fractional part to read cell ({{
-                                side.column
-                            }}, {{ side.row }}). In <code>sense</code>, the
-                            returned vector stores the trail in its third
-                            component, <code>.z</code>.
-                        </p>
                     </template>
-                    <template v-else-if="stage === 'turn'">
-                        <p role="status">
-                            <template v-if="prediction">{{
-                                prediction === trace.decision
-                                    ? 'Correct.'
-                                    : 'You predicted ' +
-                                      prediction.toLowerCase() +
-                                      '.'
-                            }}</template>
-                            Decision · <strong>{{ trace.decision }}</strong>
-                        </p>
-                        <p v-if="trace.tieBit !== null">
-                            Both sides beat forward equally. The updated random
-                            state has high bit {{ trace.tieBit }}, which chooses
-                            {{ trace.decision.toLowerCase() }}.
-                        </p>
-                        <p v-else-if="trace.decision === 'Straight'">
-                            Forward matched or beat both sides, so the shader
-                            skipped rotation.
-                        </p>
-                        <p v-else>
-                            {{ trace.decision }} had the strongest signal. The
-                            shader rotates by a fixed amount, regardless of how
-                            much stronger the signal was.
-                        </p>
-                        <div class="formula">
-                            heading + choice × turn<br />{{
-                                degrees(trace.startHeading)
-                            }}° + ({{
-                                trace.decision === 'Straight'
-                                    ? 0
-                                    : trace.decision === 'Right'
-                                      ? 1
-                                      : -1
-                            }}
-                            × {{ degrees(trace.settings.turn) }}°) ≈
-                            {{ degrees(trace.heading) }}°
-                        </div>
-                        <p>
-                            Left uses −1, straight uses 0 and right uses +1. The
-                            sensor angle controls where the agent looks. The
-                            turn angle controls how far it rotates.
-                        </p>
-                    </template>
-                    <template v-else-if="stage === 'move'">
-                        <p>
-                            Move along the new heading, wrapping each coordinate
-                            at the field edge. Positions stay fractional even
-                            though the trail lives on a grid.
-                        </p>
-                        <div class="formula">
-                            θ ≈ {{ degrees(trace.heading) }}°<br />({{
-                                fmt(trace.startX)
-                            }}, {{ fmt(trace.startY) }}) +
-                            {{ trace.settings.stride }} × (cos θ, sin θ)<br />≈
-                            ({{ fmt(trace.x) }}, {{ fmt(trace.y) }}) after
-                            wrapping
-                        </div>
-                    </template>
-                    <template v-else-if="stage === 'deposit'">
-                        <p>
-                            Each arrival adds one count at ({{
-                                Math.floor(trace.x)
-                            }}, {{ Math.floor(trace.y) }}).
-                            <code>atomicAdd</code> keeps simultaneous arrivals
-                            from overwriting one another.
-                        </p>
-                        <div class="formula">
-                            old trail + count × deposit<br />{{
-                                fmt(trace.before)
-                            }}
-                            + {{ trace.count }} × {{ trace.settings.deposit }} ≈
-                            {{
-                                fmt(
-                                    trace.before +
-                                        trace.count * trace.settings.deposit,
-                                )
-                            }}
-                        </div>
-                        <p>
-                            Counts live in a separate buffer. No agent can smell
-                            these deposits until the next tick.
-                        </p>
-                    </template>
-                    <template v-else-if="stage === 'diffuse'">
-                        <p>
-                            The second dispatch gives each cell one invocation.
-                            It reads the old field and the completed deposit
-                            counts in a 3 × 3 square, wrapping across edges.
-                        </p>
-                        <div class="formula">
-                            mean = sum / 9<br />{{ fmt(total) }} / 9 ≈
-                            {{ fmt(total / 9) }}
-                        </div>
-                        <p>
-                            Writing the result to a second field prevents
-                            neighbouring invocations from reading a mixture of
-                            old and new values.
-                        </p>
-                    </template>
-                    <template v-else>
-                        <p>
-                            The field keeps
-                            {{ fmt(trace.settings.retention * 100) }}% of the
-                            average each tick. This happens in the same shader
-                            as diffusion.
-                        </p>
-                        <div class="formula">
-                            mean × retention<br />{{ fmt(total / 9) }} ×
-                            {{ fmt(trace.settings.retention) }} ≈
-                            {{ fmt(trace.after) }}
-                        </div>
-                        <p v-if="!pinned">
-                            Try another sensor distance. The field stays fixed.
-                            Which reading changes, and where will the agents
-                            deposit now?
-                        </p>
-                        <p v-else>
-                            Return to the paused lab, change sensor distance and
-                            step once. Compare the new readings. Both position
-                            and field may have changed too.
-                        </p>
-                    </template>
-                    <div class="switch">
-                        <button @click="source = true">
-                            View
-                            {{
-                                stage === 'sense'
-                                    ? 'sense'
-                                    : index < 4
-                                      ? 'moveAgent'
-                                      : 'diffuse'
-                            }}
-                            source
-                        </button>
-                        <button
-                            v-if="index < 5"
-                            class="primary"
-                            @click="go(index + 1)"
-                        >
-                            Next · {{ stages[index + 1] }} →
-                        </button>
-                        <button
-                            v-else
-                            @click="
-                                go(0);
-                                revealed = false;
-                                prediction = '';
-                            "
-                        >
-                            Start again
-                        </button>
-                    </div>
-                </template>
-            </article>
-        </div>
+                </article>
+            </LessonSplit></template
+        >
     </main>
 </template>
 <style scoped>
@@ -449,11 +459,6 @@ h1 {
     gap: 8px;
     align-items: center;
 }
-.split {
-    display: grid;
-    grid-template-columns: var(--split) 34px minmax(0, 1fr);
-    margin-top: 22px;
-}
 .specimen {
     min-width: 0;
     background: radial-gradient(ellipse at top, #142d30, #0b181a);
@@ -468,18 +473,6 @@ h1 {
 }
 label {
     margin: 12px 0;
-}
-.divider {
-    cursor: col-resize;
-    touch-action: none;
-    display: grid;
-    place-items: center;
-}
-.divider::before {
-    content: '';
-    height: 60px;
-    width: 4px;
-    border-inline: 1px solid #638580;
 }
 article {
     min-width: 0;
@@ -509,14 +502,6 @@ h3 {
     overflow-wrap: anywhere;
 }
 @media (max-width: 850px) {
-    .split {
-        display: flex;
-        flex-direction: column;
-        gap: 24px;
-    }
-    .divider {
-        display: none;
-    }
     .specimen {
         width: 100%;
     }

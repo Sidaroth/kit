@@ -30,6 +30,11 @@ const anchors = {
     move: line('move', 'agent.position = wrap('),
     deposit: line('move', 'atomicAdd('),
     diffuse: line('diffuse', 'fn diffuse('),
+    guard: line('diffuse', 'if (any(id.xy >= settings.size))'),
+    grid: line(
+        'host',
+        'pass.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8))',
+    ),
     decay: line('diffuse', 'nextField['),
     inspect: line('inspect', 'fn inspect('),
     dispatch: line('host', 'function encodeTick('),

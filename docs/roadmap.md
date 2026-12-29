@@ -2,11 +2,11 @@
 
 ## Current state
 
-The workspace builds four Kit packages and one private app. Classic Physarum runs on WebGPU with a fixed-step clock, live parameters, seeded restart, fullscreen, a [worked steering lesson](specs/natural-systems/learning-workspace.md#try-the-first-lesson) with source links and [individual inspection](specs/natural-systems/learning-workspace.md). Click to select or pin an ID, then inspect the actual sensor decision and diffusion inputs. The development GPU smoke page checks diffusion, mass and reset. Hardware throughput is unmeasured.
+The workspace builds four Kit packages and one private app. Classic Physarum runs on WebGPU with a fixed-step clock, live parameters, seeded restart, fullscreen, a [worked steering lesson](specs/natural-systems/learning-workspace.md#try-the-first-lesson) and an [interactive workgroup map](specs/natural-systems/learning-workspace.md#from-a-pixel-to-an-invocation) with source links and [individual inspection](specs/natural-systems/learning-workspace.md). Click to select or pin an ID, then inspect the actual sensor decision and diffusion inputs. The development GPU smoke page checks diffusion, mass and reset. Hardware throughput is unmeasured.
 
 ## Next work
 
-1. Add the invocation and workgroup lesson, then a field-only lesson for [diffusion and decay](specs/natural-systems/physarum.md).
+1. Add a field-only lesson for [diffusion and decay](specs/natural-systems/physarum.md).
 2. Separate world, grid, viewport and output. Prove resizing does not change trajectories. See [simulation framework](specs/natural-systems/simulation-framework.md).
 3. Add [checkpoint replay](specs/natural-systems/learning-workspace.md), then [UHD capture](specs/natural-systems/rendering-and-export.md). Keep the [wider collection](specs/natural-systems/overview.md) as future work.
 

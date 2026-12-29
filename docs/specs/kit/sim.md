@@ -6,6 +6,8 @@ The [Physarum entry point](../../../packages/sim/src/index.ts) is exported as `@
 
 Import `specimen` and `referenceTick` from `@sidaroth/sim/physarum/lesson`. Call `referenceTick(specimen(2))` to compute the [worked example](../natural-systems/learning-workspace.md#try-the-first-lesson) without a GPU. The reference computes one decision and destination cell for two identical agents. It does not evolve a full field. The same entry exports `anchors`, `host` and `reference` for the source reader. Line numbers start at one. Rebuild sim after editing solver or reference source.
 
+The same entry exports [diffusionGrid](../../../packages/sim/src/invocations.ts). Call `diffusionGrid(13, 11).invocation(12, 10)` for the final valid cell. Its index is 142. Surplus invocations return a null index. Inputs outside the launched grid throw a range error.
+
 ## Encode a tick
 
 This example submits one tick without a canvas. The caller must call `simulation.destroy()` after use.

@@ -4,7 +4,15 @@ import { shaderSource } from '@sidaroth/sim/physarum';
 import { anchors, host, reference } from '@sidaroth/sim/physarum/lesson';
 
 const props = defineProps<{
-    stage: 'sense' | 'turn' | 'move' | 'deposit' | 'diffuse' | 'decay';
+    stage:
+        | 'sense'
+        | 'turn'
+        | 'move'
+        | 'deposit'
+        | 'diffuse'
+        | 'decay'
+        | 'guard'
+        | 'grid';
 }>();
 const files = {
     move: { name: 'move.wgsl', source: shaderSource.move },
@@ -14,9 +22,13 @@ const files = {
     reference: { name: 'reference.ts', source: reference },
 };
 const kernel = computed(() =>
-    ['diffuse', 'decay'].includes(props.stage) ? 'diffuse' : 'move',
+    ['diffuse', 'decay', 'guard', 'grid'].includes(props.stage)
+        ? 'diffuse'
+        : 'move',
 );
-const selected = ref<keyof typeof files>(kernel.value);
+const selected = ref<keyof typeof files>(
+    props.stage === 'grid' ? 'host' : kernel.value,
+);
 watch(kernel, (name) => {
     selected.value = name;
 });
@@ -24,6 +36,8 @@ const file = computed(() => files[selected.value]);
 const target = computed(() => {
     switch (selected.value) {
         case 'host':
+            if (props.stage === 'grid' || props.stage === 'guard')
+                return anchors.grid;
             return props.stage === 'sense'
                 ? anchors.configure
                 : anchors.dispatch;
@@ -36,6 +50,7 @@ const target = computed(() => {
                 ? anchors[props.stage]
                 : anchors.sense;
         case 'diffuse':
+            if (props.stage === 'guard') return anchors.guard;
             return props.stage === 'decay' ? anchors.decay : anchors.diffuse;
     }
 });

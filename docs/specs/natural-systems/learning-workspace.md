@@ -10,6 +10,12 @@ Read the three sensor values and the decision reason. Expand sensor positions fo
 
 Switch among trails, latest deposit counts and local density (the sum of 5 × 5 counts scaled for display). Optional layers show a 32-cell grid and every 64th agent as a triangle. View changes render without taking a step. Closing the inspector restores clean output. The [readback contract](../kit/sim.md) explains how samples stay aligned with ticks.
 
+## From a pixel to an invocation
+
+Choose **Learn → GPU invocations**. The [interactive grid](../../../apps/natural-systems/src/InvocationLesson.vue) illustrates the diffusion dispatch without running a second simulation. Each colour represents one 8 × 8 workgroup. Arrow keys and clicks select a global ID. Predict whether it writes, then follow **Dispatch**, **Bounds check** and **Write** to the exact TypeScript and WGSL lines.
+
+The 13 × 11 field starts with 143 cells and 256 invocations. Select (13, 10) and increase the width to 14. The global ID stays fixed, but the invocation now writes index 153 at byte offset 612. Striped squares return before accessing storage. Change both dimensions to 16 to remove all surplus invocations.
+
 ## Try the first lesson
 
 **Learn →** pauses the simulation. Choose **Worked example** or **Explain this tick** from the inspector for the selected agent. **Back to lab** leaves the original run paused, with the same controls and selection. Lab shortcuts are inactive during the lesson. Drag the vertical divider or focus it and use the arrow keys. Narrow screens stack the field and text.
