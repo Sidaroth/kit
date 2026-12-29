@@ -2,6 +2,14 @@
 
 **Current scope.** The [display shader](../../../apps/natural-systems/src/display.wgsl) maps the camera rectangle to an independent canvas backing store. Auto fits the CSS viewport at device pixel ratio, rounded to a 16 × 9 multiple up to 3840 × 2160. Fixed 720p, 1080p and UHD outputs keep their dimensions through resize and fullscreen. UHD output and UHD computation are independently selectable. Only the simulation grid changes the field buffers. Smooth trails interpolates four neighbouring cell centres across periodic seams. Diagnostic counts and grid lines still use the containing cell. Binding 1 contains grid size and flags, camera origin and extent in world units, backing dimensions, units per CSS pixel, smoothing switch and world dimensions. Offscreen export, recording and print remain targets. Preserve the [coordinate contract](simulation-framework.md) when implementing them.
 
+## Live profiler
+
+Open **Profile** and press **Play**. To isolate grid cost, fix the world and output, warm up each grid, then use **Clear samples**. Compare diffusion at 1080p and UHD. Next fix the grid and change output to compare display cost. Changes to world, grid, output size and display options clear the window automatically.
+
+The [sampler](../../../apps/natural-systems/src/profile.ts) measures up to four advancing frames per second. Median and p95 cover the latest 60 samples. Only the first tick of a sampled frame gets separate movement and diffusion timings. Display measures the render pass. These intervals exclude count clearing, extra ticks, inspection and queue delays. Splitting passes and reading timestamps add overhead, and short intervals can round to zero.
+
+CPU submit covers encoding through submission for the entire sampled frame. Steps/s counts submitted ticks over elapsed time, so queued work can inflate the rate. Both remain available without GPU timestamps. Memory estimates count field buffers, agents, decision history and one output texture. Use the benchmark protocol below for sustained performance comparisons.
+
 ## Capture, print and performance
 
 - **Still / print.** Render the chosen camera or entire world into an offscreen target at native, 3840 × 2160, portrait or custom dimensions. Fit, crop or pad explicitly. Preserve proportions. Use a defined sRGB output transform, handle padded readback rows, and test channel order and orientation. Export PNG plus optional JSON recipe and tick. Add a print view with paper size, margin, effective DPI and optional caption. At 300 dpi A4 portrait is about 2480 × 3508 pixels. Render the export target directly. Do not enlarge a canvas screenshot.

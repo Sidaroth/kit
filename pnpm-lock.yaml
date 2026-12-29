@@ -41,6 +41,9 @@ importers:
       '@sidaroth/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@sidaroth/gpu':
+        specifier: workspace:*
+        version: link:../../packages/gpu
       '@sidaroth/math':
         specifier: workspace:*
         version: link:../../packages/math

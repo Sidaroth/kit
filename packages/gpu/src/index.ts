@@ -57,3 +57,4 @@ export async function checkedShader(
 
     return module;
 }
+export { createPassTimer } from './timer.js';

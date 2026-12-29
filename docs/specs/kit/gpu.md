@@ -8,6 +8,12 @@
 
 `checkedShader(device, label, code)` awaits compilation diagnostics and reports errors with the supplied label, line and position. Use the original filename as the label. Keep the device and submission under caller control.
 
+## Pass timing
+
+[`createPassTimer(device, passes)`](../../../packages/gpu/src/timer.ts) returns null without the optional `timestamp-query` feature. When available, assign each entry in `writes` to one pass descriptor’s `timestampWrites`. Call `encode(encoder)` after all timed passes, submit, then invoke the returned reader once. It returns milliseconds in pass order, with null for a reversed timestamp pair. A zero interval can reflect clock precision.
+
+Skip sampling while `available` is false. The timer reuses one staging buffer. Handle rejected reads and call `destroy()` on disposal.
+
 ## Extension criteria
 
 Keep ordinary WebGPU handles visible. Add reusable allocation limits, dispatch sizing, staging reads, offscreen copies and timing helpers as consumers need them. Distinguish missing timing support from zero cost. Bound staging queues and discard stale probes. Test odd work sizes, validation errors, disposal and budget failures. Keep model rules and pass order in [Sim](sim.md).

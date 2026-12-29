@@ -44,7 +44,22 @@ export async function verifyCamera() {
     }
     try {
         const original = await trajectory(false);
+        const samples = [];
+        lab.observe((sample) => samples.push(sample));
         const resized = await trajectory(true);
+        lab.observe();
+        if (
+            !samples.length ||
+            samples[0].cpuMs < 0 ||
+            (lab.timestamps &&
+                !(
+                    samples[0].gpuMs?.length === 3 &&
+                    samples[0].gpuMs.every(
+                        (value) => value !== null && value >= 0,
+                    )
+                ))
+        )
+            throw new Error('Missing pass measurement');
         if (JSON.stringify(original) !== JSON.stringify(resized))
             throw new Error('Camera altered the seeded trace');
         // An oversized grid must fail before allocation and leave the old run intact.

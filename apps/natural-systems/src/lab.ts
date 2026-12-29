@@ -1,3 +1,4 @@
+import { createProfiler } from './profile';
 import {
     createPhysarum,
     classicDomain,
@@ -21,7 +22,12 @@ export async function startLab(
             'WebGPU is unavailable. Use a WebGPU browser on HTTPS or localhost.',
         );
 
-    const device = await adapter.requestDevice();
+    const device = await adapter.requestDevice({
+        requiredFeatures: adapter.features.has('timestamp-query')
+            ? ['timestamp-query']
+            : [],
+    });
+    const profiler = createProfiler(device);
     device.onuncapturederror = (event) => fail(event.error.message);
     void device.lost.then((info) => {
         if (info.reason !== 'destroyed')
@@ -103,8 +109,17 @@ export async function startLab(
     const bindings = new Map<GPUBuffer, GPUBindGroup>();
 
     function render(steps: number) {
+        const sample = profiler.begin(steps);
+        const writes = sample?.writes;
         const encoder = device.createCommandEncoder();
-        for (let i = 0; i < steps; i++) model.encodeTick(encoder);
+        for (let i = 0; i < steps; i++) {
+            model.encodeTick(
+                encoder,
+                i === 0 && writes
+                    ? { movement: writes[0], diffusion: writes[1] }
+                    : undefined,
+            );
+        }
 
         const field = model.currentField();
         if (!bindings.has(field)) {
@@ -122,6 +137,7 @@ export async function startLab(
         }
 
         const pass = encoder.beginRenderPass({
+            timestampWrites: writes?.[2],
             colorAttachments: [
                 {
                     view: context!.getCurrentTexture().createView(),
@@ -141,13 +157,18 @@ export async function startLab(
             pass.draw(3, Math.floor(population / 64));
         }
         pass.end();
+        const collect = sample?.resolve(encoder);
         device.queue.submit([encoder.finish()]);
+        void collect?.();
     }
 
     return {
         render,
+        observe: profiler.observe,
+        timestamps: device.features.has('timestamp-query'),
         async replace(next: Domain) {
             const replacement = await allocate(next);
+            profiler.reset();
             const previous = model;
             model = replacement;
             domain = next;
@@ -190,10 +211,14 @@ export async function startLab(
             device.queue.submit([encoder.finish()]);
             return read();
         },
-        reset: () => model.reset(),
+        reset: () => {
+            profiler.reset();
+            model.reset();
+        },
         configure: (settings: Parameters<typeof model.configure>[0]) =>
             model.configure(settings),
         destroy() {
+            profiler.observe();
             model.destroy();
             dimensions.destroy();
             context.unconfigure();

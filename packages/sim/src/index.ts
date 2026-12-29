@@ -206,15 +206,32 @@ export async function createPhysarum(
         device.queue.submit([encoder.finish()]);
     }
 
-    function encodeTick(encoder: GPUCommandEncoder) {
+    function encodeTick(
+        encoder: GPUCommandEncoder,
+        timing?: {
+            movement: GPUComputePassTimestampWrites;
+            diffusion: GPUComputePassTimestampWrites;
+        },
+    ) {
         tick++;
         applied = configured;
         encoder.clearBuffer(deposits);
         const groups = bindings.get(field.read)!;
-        const pass = encoder.beginComputePass({ label: 'Physarum step' });
+        let pass = encoder.beginComputePass({
+            label: timing ? 'Movement and deposits' : 'Physarum step',
+            timestampWrites: timing?.movement,
+        });
         pass.setPipeline(movement);
         pass.setBindGroup(0, groups.move);
         pass.dispatchWorkgroups(Math.ceil(agentCount / 128));
+        // WebGPU timestamps bracket passes. Split only the sampled tick.
+        if (timing) {
+            pass.end();
+            pass = encoder.beginComputePass({
+                label: 'Diffusion and decay',
+                timestampWrites: timing.diffusion,
+            });
+        }
         pass.setPipeline(diffusion);
         pass.setBindGroup(0, groups.diffuse);
         pass.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));

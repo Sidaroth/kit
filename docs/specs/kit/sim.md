@@ -43,6 +43,10 @@ export async function firstTick(device: GPUDevice) {
 
 `currentField()` returns a borrowed GPUBuffer. Treat it as read-only and reacquire it after a swap or reset. Configure before encoding. Use distinct uniform offsets or separate submissions if settings vary across ticks in one frame.
 
+### Sampling a tick
+
+With timestamp writes supplied to `encodeTick`, movement and diffusion use separate compute passes so each has a measurable interval. Ordinary ticks keep both dispatches in one pass. Clearing counts, dispatch order and the trail swap stay the same. The caller owns query resolution and submission.
+
 ## Current layout
 
 | Resource | Representation | Lifetime |

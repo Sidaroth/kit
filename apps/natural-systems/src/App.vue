@@ -12,6 +12,7 @@ import { fixedSteps } from '@sidaroth/core';
 import { degreesToRadians } from '@sidaroth/math';
 import { defaults, type Domain } from '@sidaroth/sim/physarum';
 import { startLab, population, defaultDomain } from './lab';
+import PerformancePanel from './PerformancePanel.vue';
 import DomainControls from './DomainControls.vue';
 import { useCamera } from './camera';
 import { useInspection } from './inspection';
@@ -22,6 +23,7 @@ import AgentGlyph from './AgentGlyph.vue';
 const canvas = ref<HTMLCanvasElement>();
 const stage = ref<HTMLElement>();
 const ready = ref(false);
+const profiling = ref(false);
 const domain = ref(defaultDomain);
 const replacing = ref(false);
 const allocationError = ref('');
@@ -352,6 +354,13 @@ onUnmounted(() => {
                     {{ inspecting ? 'Close inspector' : 'Inspect agent' }}
                 </button>
                 <output>Tick {{ tick }}</output>
+                <button
+                    :disabled="!ready"
+                    :aria-pressed="profiling"
+                    @click="profiling = !profiling"
+                >
+                    Profile
+                </button>
             </nav>
             <div class="tools camera" role="group" aria-label="Camera">
                 <button
@@ -389,6 +398,18 @@ onUnmounted(() => {
                 Grid {{ domain.grid.width }} × {{ domain.grid.height }} · Output
                 {{ view.output.width }} × {{ view.output.height }}</small
             >
+            <PerformancePanel
+                v-if="ready && profiling && lab"
+                :lab="lab"
+                :domain="domain"
+                :tick="tick"
+                :running="running"
+                :output="view.output"
+                :smooth="smooth"
+                :mode="debug.mode"
+                :markers="debug.agents"
+                :grid="debug.grid"
+            />
             <p class="hint" id="camera-help">
                 Wheel to zoom, drag to pan. With the canvas focused, use + / −,
                 arrow keys and 0 to fit.
