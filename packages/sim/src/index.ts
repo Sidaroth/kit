@@ -1,7 +1,10 @@
 import { checkedShader, createBufferPair } from '@sidaroth/gpu';
-import { move, diffuse } from './shaders.generated.js';
+import { move, diffuse, inspect } from './shaders.generated.js';
 
-export const shaderSource = { move, diffuse };
+import { createInspector, type Selection } from './inspection.js';
+export type { Trace, Selection } from './inspection.js';
+
+export const shaderSource = { move, diffuse, inspect };
 
 export const defaults = {
     range: 12,
@@ -30,6 +33,7 @@ export async function createPhysarum(
         height: number;
         agentCount: number;
         seed: number;
+        inspection?: boolean;
     },
 ) {
     const { width, height, agentCount, seed } = options;
@@ -46,7 +50,8 @@ export async function createPhysarum(
         ) ||
         Math.max(width, height) > groups * 8 ||
         agentCount > groups * 128 ||
-        Math.max(fieldBytes, agentCount * 16) > limit
+        Math.max(fieldBytes, agentCount * (options.inspection ? 64 : 16)) >
+            limit
     ) {
         throw new RangeError('Grid or population outside device limits.');
     }
@@ -80,8 +85,28 @@ export async function createPhysarum(
     const agents = device.createBuffer({
         label: 'Agents',
         size: agentCount * 16,
+        usage: usage | GPUBufferUsage.VERTEX,
+    });
+    const history = device.createBuffer({
+        label: 'Last decisions',
+        size: options.inspection ? agentCount * 64 : 16,
         usage,
     });
+    const inspector = options.inspection
+        ? await createInspector(
+              device,
+              width,
+              height,
+              agents,
+              history,
+              deposits,
+          )
+        : undefined;
+    let tick = 0;
+    let generation = 0;
+    let configured = defaults;
+    let applied = defaults;
+
     const steering = device.createBuffer({
         label: 'Steering',
         size: 24,
@@ -109,7 +134,13 @@ export async function createPhysarum(
     >();
     for (let side = 0; side < 2; side++) {
         bindings.set(field.read, {
-            move: bind(movement, [steering, agents, field.read, deposits]),
+            move: bind(movement, [
+                steering,
+                agents,
+                field.read,
+                deposits,
+                history,
+            ]),
             diffuse: bind(diffusion, [
                 chemistry,
                 field.read,
@@ -122,6 +153,7 @@ export async function createPhysarum(
 
     function configure(settings: Settings) {
         validate(settings);
+        configured = { ...settings };
         // Both uniform blocks start with two u32 dimensions, then scalar f32 values.
         const parameters = new ArrayBuffer(24);
         new Uint32Array(parameters).set([width, height]);
@@ -138,6 +170,8 @@ export async function createPhysarum(
     }
 
     function reset() {
+        generation++;
+        tick = 0;
         const data = new ArrayBuffer(agentCount * 16);
         const floats = new Float32Array(data);
         const integers = new Uint32Array(data);
@@ -164,6 +198,8 @@ export async function createPhysarum(
     }
 
     function encodeTick(encoder: GPUCommandEncoder) {
+        tick++;
+        applied = configured;
         encoder.clearBuffer(deposits);
         const groups = bindings.get(field.read)!;
         const pass = encoder.beginComputePass({ label: 'Physarum step' });
@@ -184,8 +220,29 @@ export async function createPhysarum(
         configure,
         reset,
         encodeTick,
+        counts: deposits,
+        agentBuffer: agents,
+        encodeInspection(encoder: GPUCommandEncoder, selection: Selection) {
+            if (!inspector || !tick)
+                throw new Error('Enable inspection and run a tick first.');
+            const read = inspector.encode(
+                encoder,
+                selection,
+                field.write,
+                field.read,
+            );
+            const stamp = { tick, generation, settings: { ...applied } };
+            return async () => {
+                const trace = await read();
+                return trace && generation === stamp.generation
+                    ? { ...trace, ...stamp }
+                    : null;
+            };
+        },
         currentField: () => field.read,
         destroy() {
+            inspector?.destroy();
+            history.destroy();
             field.destroy();
             for (const buffer of [deposits, agents, steering, chemistry])
                 buffer.destroy();

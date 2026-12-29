@@ -4,6 +4,7 @@
 <pre>Checking WebGPU…</pre>
 <script type="module">
     import { createPhysarum, defaults } from '@sidaroth/sim/physarum';
+    import { verifyInspection } from './verify-inspection.js';
 
     async function verify() {
         const adapter = await navigator.gpu?.requestAdapter();
@@ -51,6 +52,7 @@
             const repeat = await readStep();
             if (!repeat.every((v, i) => v === first[i]))
                 throw new Error('Reset changed the first tick');
+            await verifyInspection(device);
             const error = await device.popErrorScope();
             if (error) throw new Error(error.message);
         } finally {

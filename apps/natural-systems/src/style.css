@@ -166,3 +166,139 @@ pre {
         margin-top: 16px;
     }
 }
+.stage canvas {
+    cursor: crosshair;
+}
+.stage .glyph {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    filter: drop-shadow(0 0 2px #000);
+}
+.hint,
+details {
+    font-size: 13px;
+    color: #a9bfbb;
+    margin: 12px 0;
+}
+summary {
+    cursor: pointer;
+}
+.inspector {
+    border-bottom: 1px solid var(--edge);
+    padding-bottom: 10px;
+    margin-bottom: 18px;
+}
+.inspector form,
+.tools {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 12px 0;
+}
+.inspector form label {
+    flex: 1;
+}
+.inspector form label,
+.tools label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    font-size: 13px;
+}
+.inspector form button,
+.inspector input,
+.tools input {
+    width: auto;
+    margin: 0;
+}
+.inspector input[type='number'],
+select {
+    padding: 7px;
+    background: #091213;
+    color: #edf7ef;
+    border: 1px solid #375151;
+    border-radius: 5px;
+}
+.inspector input[type='number'] {
+    width: 90px;
+}
+.lens {
+    background: radial-gradient(#163339, #060e11);
+    border: 1px solid var(--edge);
+    margin: 12px 0;
+    border-radius: 8px;
+}
+.lens svg {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+}
+.evidence {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    border-top: 1px solid var(--edge);
+    padding-top: 16px;
+    margin: 18px 0;
+}
+.evidence h2 {
+    font-size: 26px;
+    margin-top: 6px;
+}
+.evidence p {
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+table {
+    font: 14px monospace;
+    width: 100%;
+    border-collapse: collapse;
+}
+td,
+th {
+    text-align: left;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--edge);
+}
+td:last-child,
+th:last-child {
+    text-align: right;
+}
+tr:nth-child(1) td:first-child {
+    color: #ffb775;
+}
+tr:nth-child(2) td:first-child {
+    color: var(--mint);
+}
+tr:nth-child(3) td:first-child {
+    color: #d9acff;
+}
+.matrix {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+}
+.matrix span {
+    text-align: center;
+    font: 14px monospace;
+    background: #14292d;
+    padding: 7px 0;
+}
+.matrix span:nth-child(5) {
+    background: #224c4a;
+    outline: 1px solid var(--mint);
+}
+@media (max-width: 680px) {
+    .evidence {
+        grid-template-columns: 1fr;
+    }
+    .lens {
+        max-width: 300px;
+        margin: 12px auto;
+    }
+}

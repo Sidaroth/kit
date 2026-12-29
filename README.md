@@ -84,6 +84,13 @@ Open the printed localhost address with WebGPU enabled. The Classic example star
 opens the canvas fullscreen when focus is outside the controls. Changing the viewport
 does not resize the field. Restart reuses the seed and current parameters.
 
+### Inspect an agent
+
+Click a trail to pause and select the nearest agent, or choose **Inspect agent** and pin a numeric ID.
+Press **Step** to see a single decision or **Play** to follow it. Compare the sensor readings
+and the 3 × 3 concentration calculation. Toggle deposits, density, grid and sampled agents independently.
+See the [inspector guide](docs/specs/natural-systems/learning-workspace.md).
+
 ### Read a tick
 
 1. [The clock](packages/core/src/sim/fixedSteps.ts) converts elapsed seconds into 60 Hz ticks.
@@ -100,4 +107,4 @@ Vue edits use Vite hot reload. The shader reader displays the compiled input tex
 
 For a clean verification run pnpm build, pnpm check, pnpm test and pnpm lint in that order.
 With the development server running, open /smoke.html to verify the 5 × 5 GPU impulse,
-second-tick mass and seeded reset. This page is a development-only test.
+second-tick mass, seeded reset and inspection against CPU fixtures. This page is a development-only test.

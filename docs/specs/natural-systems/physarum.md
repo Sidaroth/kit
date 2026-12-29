@@ -1,6 +1,6 @@
 # Physarum
 
-**Current scope.** [Classic](../../../packages/sim/src/index.ts) runs 80,000 agents in the lab with seed 42. Defaults are a 12-cell sensor range, 36° sensor offset, 22.5° turn, 1.5 cells per tick, one unit deposited and 94.5% retained. The physical diffusion mode and inspector below are planned.
+**Current scope.** [Classic](../../../packages/sim/src/index.ts) runs 80,000 agents in the lab with seed 42. Defaults are a 12-cell sensor range, 36° sensor offset, 22.5° turn, 1.5 cells per tick, one unit deposited and 94.5% retained. The [agent inspector](learning-workspace.md) follows Classic. Physical diffusion remains planned.
 
 ## Model assumptions
 

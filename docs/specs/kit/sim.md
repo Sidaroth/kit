@@ -41,8 +41,16 @@ export async function firstTick(device: GPUDevice) {
 | Steering | Width and height as u32, then range, sensor angle, turn and stride as f32 | Updated by configure |
 | Chemistry | Width and height as u32, retention and deposit as f32 | Updated by configure |
 
-Group 0 uses bindings 0–3 in both dispatches. Movement binds steering, agents, current trail and counts. Diffusion binds chemistry, current trail, counts and next trail. [The build script](../../../packages/sim/shaders.mjs) embeds the two source files for compilation and the reader. Rebuild after WGSL edits.
+Group 0 uses bindings 0–3 in both dispatches. Movement also writes decision history at binding 4. Movement binds steering, agents, current trail and counts. Diffusion binds chemistry, current trail, counts and next trail. [The build script](../../../packages/sim/shaders.mjs) embeds the three source files for compilation and the reader. Rebuild after WGSL edits.
+
+## Last-tick inspection
+
+Pass `inspection: true` to createPhysarum. The lab opts in so that a click after pausing can inspect any agent without advancing. The movement shader writes four vec4 records per agent (64 bytes, about 4.88 MiB for 80,000 agents) every tick, even with the panel closed. Other consumers use a single 16-byte placeholder by default. Treat the borrowed agent and deposit buffers as read-only during normal use.
+
+After at least one tick, call `const read = simulation.encodeInspection(encoder, selection)` with an ID or `{ x, y, radius }` in cell coordinates. Submit the encoder, then await `read()` exactly once before recording another inspection. Submit tick encoders in order. The [inspection kernel](../../../packages/sim/src/inspect.wgsl) reduces nearest candidates or bypasses selection for a direct ID. It gathers readings recorded during movement and the two field buffers from the last tick. No steering is recomputed.
+
+Only 240 bytes cross to the CPU per request. The lab limits live probes to ten per second and queues the newest request while a read is pending. Each record includes ID, tick, generation and settings in effect. A miss or reset during readback returns null. The app discards replies after a selection change. The [reference check](../../../apps/natural-systems/verify-inspection.js) verifies three steering branches, tie bits, wrapping, shared deposits, paused edits, nearest-ID ties and reset.
 
 ## Planned contract
 
-Expose dimensions, spacing and generation without copying the field. Add checkpoint restore, bounded inspection and disposal of pending reads. Record probes before submission and resolve them asynchronously after submission. Keep a small CPU oracle in a separate import for lessons and tests. Validate the packed solver from an external consumer without Vue. Retain the [development GPU check](../../../apps/natural-systems/smoke.html) as an integration test.
+Expose dimensions, spacing and generation without copying the field. Add checkpoint restore. Keep a small CPU oracle in a separate import for lessons and tests. Validate the packed solver from an external consumer without Vue. Retain the [development GPU check](../../../apps/natural-systems/smoke.html) as an integration test.

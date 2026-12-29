@@ -2,18 +2,18 @@
 
 ## Current state
 
-The workspace builds four Kit packages and one private app. Classic Physarum runs on WebGPU with a fixed-step clock, live parameters, seeded restart, fullscreen and a shader reader. The development GPU smoke page checks diffusion, mass and reset. Hardware throughput is unmeasured.
+The workspace builds four Kit packages and one private app. Classic Physarum runs on WebGPU with a fixed-step clock, live parameters, seeded restart, fullscreen, a shader reader and [individual inspection](specs/natural-systems/learning-workspace.md). Click to select or pin an ID, then inspect the actual sensor decision and diffusion inputs. The development GPU smoke page checks diffusion, mass and reset. Hardware throughput is unmeasured.
 
 ## Next work
 
-1. Complete the first tick walkthrough with an agent probe, a small CPU reference and steering tests. See [Physarum](specs/natural-systems/physarum.md).
+1. Expand the tested one-tick CPU fixture into a standalone teaching example and connect the trace to named shader functions. See [Physarum](specs/natural-systems/physarum.md).
 2. Separate world, grid, viewport and output. Prove resizing does not change trajectories. See [simulation framework](specs/natural-systems/simulation-framework.md).
-3. Build [inspection and replay](specs/natural-systems/learning-workspace.md), then [UHD capture](specs/natural-systems/rendering-and-export.md). Keep the [wider collection](specs/natural-systems/overview.md) as future work.
+3. Add [checkpoint replay](specs/natural-systems/learning-workspace.md), then [UHD capture](specs/natural-systems/rendering-and-export.md). Keep the [wider collection](specs/natural-systems/overview.md) as future work.
 
 ## Delivery order and gates
 
 0. **Workspace in place, external solver verification pending.** Verify the kit boundary. Inspect the workspace, test existing package exports and agree the minimal solver surface through a tiny standalone consumer. Add only the kit helpers the first tick needs.
-1. **Read one tick (in progress).** Boot the browser lab against the packaged kit solver. Render a small seeded Physarum model using actual compute. Include pause, step, reset, a single agent trace, visible controls for range and turn, the shader reading path and a tiny CPU reference. Verify one tick by hand and with a test. No CPU production fallback.
+1. **Read one tick (implemented in the lab).** Boot the browser lab against the packaged kit solver. Render a small seeded Physarum model using actual compute. Include pause, step, reset, a single agent trace, visible controls for range and turn, the shader reading path and a tiny CPU reference. Verify one tick by hand and with a test. No CPU production fallback.
 2. **Make it an instrument.** Complete typed options, presets, camera, fullscreen, brush, glyphs, checkpoint replay, Learn and source links. Demonstrate the first four lessons. Add the static and field-only fixtures to verify isolation.
 3. **Make it exportable.** True UHD grid and render, PNG, print, offline sequence, supported video path, device recovery and capacity errors. Run the first demonstration end to end.
 4. **Measure and refine.** Finish performance lesson, stress tests, profiling and documentation. Optimise only measured bottlenecks. Keep future simulations out of this release.
