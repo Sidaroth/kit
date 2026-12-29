@@ -10,7 +10,15 @@ Read the three sensor values and the decision reason. Expand sensor positions fo
 
 Switch among trails, latest deposit counts and local density (the sum of 5 × 5 counts scaled for display). Optional layers show a 32-cell grid and every 64th agent as a triangle. View changes render without taking a step. Closing the inspector restores clean output. The [readback contract](../kit/sim.md) explains how samples stay aligned with ticks.
 
-The current lab also has an inline lesson and the actual movement, diffusion and inspection shaders. A dedicated reading workspace and checkpoint replay remain planned.
+## Try the first lesson
+
+**Learn →** pauses the simulation. Choose **Worked example** or **Explain this tick** from the inspector for the selected agent. **Back to lab** leaves the original run paused, with the same controls and selection. Lab shortcuts are inactive during the lesson. Drag the vertical divider or focus it and use the arrow keys. Narrow screens stack the field and text.
+
+**Why did it turn?** starts with two coincident agents at (8.5, 3.5) facing east. The 9 × 7 field wraps. At range 2 the left, forward and right readings are 2, 1 and 5. Predict right. Both agents turn 90° and reach (8.5, 4.5). The old neighbourhood contains 5 units, and both agents add 1. The destination receives 7 / 9 × 0.945 = 0.735. Try range 1 for straight and range 3 for left. The [reference](../../../packages/sim/src/reference.ts) starts over from the same field each time. It also works without WebGPU. A pinned agent uses its saved GPU trace and applied settings instead.
+
+Select a stage and **Source** to see the relevant line in the shader. The file buttons include the TypeScript dispatch, inspection shader and CPU example. [Build-time anchors](../../../packages/sim/shaders.mjs) check the source used by the solver. Run `pnpm lab` and open `/smoke.html` to compare all three ranges and seeded ties against WebGPU.
+
+The remaining lessons, checkpoint replay and developer panel below are planned.
 
 ## Learn and Inspect
 

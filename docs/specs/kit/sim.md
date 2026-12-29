@@ -2,6 +2,10 @@
 
 The [Physarum entry point](../../../packages/sim/src/index.ts) is exported as `@sidaroth/sim/physarum`. The solver owns buffers, bindings and pipelines. The caller owns the device, encoder, submission and presentation. See [model rules and equations](../natural-systems/physarum.md).
 
+## Teaching entry point
+
+Import `specimen` and `referenceTick` from `@sidaroth/sim/physarum/lesson`. Call `referenceTick(specimen(2))` to compute the [worked example](../natural-systems/learning-workspace.md#try-the-first-lesson) without a GPU. The reference computes one decision and destination cell for two identical agents. It does not evolve a full field. The same entry exports `anchors`, `host` and `reference` for the source reader. Line numbers start at one. Rebuild sim after editing solver or reference source.
+
 ## Encode a tick
 
 This example submits one tick without a canvas. The caller must call `simulation.destroy()` after use.

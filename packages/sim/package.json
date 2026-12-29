@@ -13,6 +13,10 @@
         "./physarum": {
             "types": "./dist/index.d.ts",
             "import": "./dist/index.js"
+        },
+        "./physarum/lesson": {
+            "types": "./dist/lesson.d.ts",
+            "import": "./dist/lesson.js"
         }
     },
     "files": [

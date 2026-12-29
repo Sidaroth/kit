@@ -1,46 +1,8 @@
-import { createPhysarum, defaults } from '@sidaroth/sim/physarum';
-
-// Small CPU reference for one simultaneous Classic step. Input positions are
-// cell-centred so trig rounding cannot decide a boundary case.
-function reference(field, width, height, settings, randomState) {
-    const wrap = (value, size) => ((value % size) + size) % size;
-    const read = (x, y) =>
-        field[wrap(Math.floor(y), height) * width + wrap(Math.floor(x), width)];
-    const offset = (angle, length) => [
-        wrap(8.5 + length * Math.cos(angle), width),
-        wrap(3.5 + length * Math.sin(angle), height),
-    ];
-    const samples = [-settings.sensorAngle, 0, settings.sensorAngle].map(
-        (angle) => read(...offset(angle, settings.range)),
-    );
-    const [left, forward, right] = samples;
-    const bit = (Math.imul(randomState, 1664525) + 1013904223) >>> 31;
-    const tieBit = left === right && left > forward ? bit : null;
-    let sign = 0;
-    if (left > forward || right > forward)
-        sign = right > left || tieBit === 1 ? 1 : -1;
-    const heading = sign * settings.turn;
-    const [x, y] = offset(heading, settings.stride);
-    // Both agents start at the same point and use the same seed.
-    let sum = 2 * settings.deposit;
-    for (let row = -1; row <= 1; row++) {
-        for (let column = -1; column <= 1; column++)
-            sum += read(x + column, y + row);
-    }
-    return {
-        x,
-        y,
-        heading,
-        tieBit,
-        samples,
-        before: read(x, y),
-        after: (sum / 9) * settings.retention,
-    };
-}
+import { createPhysarum } from '@sidaroth/sim/physarum';
+import { referenceTick, specimen } from '@sidaroth/sim/physarum/lesson';
 
 export async function verifyInspection(device) {
-    const width = 9,
-        height = 7;
+    const { width, height, settings: options } = specimen();
     const model = await createPhysarum(device, {
         width,
         height,
@@ -48,13 +10,6 @@ export async function verifyInspection(device) {
         seed: 42,
         inspection: true,
     });
-    const options = {
-        ...defaults,
-        range: 2,
-        sensorAngle: Math.PI / 2,
-        turn: Math.PI / 2,
-        stride: 1,
-    };
     function probe(selection) {
         const encoder = device.createCommandEncoder();
         const read = model.encodeInspection(encoder, selection);
@@ -62,21 +17,30 @@ export async function verifyInspection(device) {
         return read();
     }
     try {
-        for (const [left, forward, right, seed] of [
+        for (const [left, forward, right, seed, range = 2] of [
             [0, 0, 0, 1],
             [5, 5, 1, 1],
             [5, 1, 2, 1],
+            [2, 1, 5, 1, 1],
             [2, 1, 5, 1],
+            [2, 1, 5, 1, 3],
             [5, 1, 5, 1],
             [5, 1, 5, 1000],
         ]) {
             model.reset();
-            model.configure(options);
-            const field = new Float32Array(width * height);
-            field[width + 8] = left;
-            field[3 * width + 1] = forward;
-            field[5 * width + 8] = right;
-            const agents = new Float32Array([8.5, 3.5, 0, 0, 8.5, 3.5, 0, 0]);
+            const input = specimen(range, [left, forward, right], seed);
+            model.configure(input.settings);
+            const { field, startX, startY } = input;
+            const agents = new Float32Array([
+                startX,
+                startY,
+                0,
+                0,
+                startX,
+                startY,
+                0,
+                0,
+            ]);
             const bits = new Uint32Array(agents.buffer);
             bits[3] = bits[7] = seed;
             device.queue.writeBuffer(model.agentBuffer, 0, agents);
@@ -86,16 +50,22 @@ export async function verifyInspection(device) {
             device.queue.submit([encoder.finish()]);
             model.configure({ ...options, range: 4 });
 
-            const expected = reference(field, width, height, options, seed);
+            const expected = referenceTick(input);
             const trace = await probe(1);
             if (
                 trace.tick !== 1 ||
                 trace.id !== 1 ||
                 trace.count !== 2 ||
                 trace.tieBit !== expected.tieBit ||
-                trace.settings.range !== 2 ||
-                trace.sensors.some((s, i) => s.value !== expected.samples[i]) ||
-                trace.sensors[1].column !== 1 ||
+                trace.settings.range !== range ||
+                trace.decision !== expected.decision ||
+                trace.sensors.some(
+                    (s, i) =>
+                        s.value !== expected.sensors[i].value ||
+                        s.column !== expected.sensors[i].column ||
+                        s.row !== expected.sensors[i].row,
+                ) ||
+                trace.sensors[1].column !== range - 1 ||
                 trace.stencil[4].count !== 2
             ) {
                 throw new Error(

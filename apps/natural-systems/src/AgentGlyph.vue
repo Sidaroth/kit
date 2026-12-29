@@ -9,6 +9,7 @@ const props = defineProps<{
     heading: boolean;
     stencil: boolean;
     detail?: boolean;
+    hideArrival?: boolean;
 }>();
 const colours = ['#ffb775', '#9ef9de', '#d9acff'];
 function relative(delta: number, extent: number) {
@@ -136,6 +137,7 @@ const arc = computed(() => {
             </g>
             <circle r="3" fill="white" />
             <path
+                v-if="!hideArrival"
                 :transform="
                     'translate(' + dx(sample.x) + ' ' + dy(sample.y) + ')'
                 "

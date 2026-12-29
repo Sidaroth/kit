@@ -1,11 +1,20 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onMounted,
+    onUnmounted,
+    reactive,
+    ref,
+    watch,
+} from 'vue';
 import { fixedSteps } from '@sidaroth/core';
 import { degreesToRadians } from '@sidaroth/math';
-import { defaults, shaderSource } from '@sidaroth/sim/physarum';
+import { defaults } from '@sidaroth/sim/physarum';
 import { startLab, population } from './lab';
 import { pointerSelection, useInspection } from './inspection';
 import TraceDetails from './TraceDetails.vue';
+import Learn from './Learn.vue';
 import AgentGlyph from './AgentGlyph.vue';
 
 const canvas = ref<HTMLCanvasElement>();
@@ -15,7 +24,14 @@ const error = ref('');
 const running = ref(!matchMedia('(prefers-reduced-motion: reduce)').matches);
 const tick = ref(0);
 const learn = ref(false);
-const shader = ref<keyof typeof shaderSource>('move');
+const learnButton = ref<HTMLButtonElement>();
+async function toggleLearn() {
+    if (!learn.value) running.value = false;
+    learn.value = !learn.value;
+    await nextTick();
+    learnButton.value?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+}
 const controls = [
     {
         key: 'range',
@@ -162,6 +178,7 @@ function restart() {
 }
 
 function keydown(event: KeyboardEvent) {
+    if (learn.value) return;
     if (
         event.target instanceof HTMLSelectElement ||
         event.target instanceof HTMLInputElement ||
@@ -216,8 +233,12 @@ onUnmounted(() => {
     <header>
         <strong>◌ &nbsp; Natural Systems</strong
         ><small>EXPERIMENT 01 &nbsp; / &nbsp; WEBGPU</small>
+        <button ref="learnButton" class="primary" @click="toggleLearn">
+            {{ learn ? '← Back to lab' : 'Learn →' }}
+        </button>
     </header>
-    <main>
+    <Learn v-if="learn" :sample="trace" :tick="tick" :pending="pending" />
+    <main v-show="!learn">
         <section>
             <h1>Physarum</h1>
             <p>80,000 agents · Classic trail model · Seed 42</p>
@@ -395,49 +416,9 @@ onUnmounted(() => {
             <button @click="Object.assign(values, initial)">
                 Restore defaults
             </button>
-            <button @click="learn = !learn">
-                {{ learn ? 'Close lesson' : 'Explore the shaders ↓' }}
+            <button v-if="trace" @click="toggleLearn">
+                Explain this tick →
             </button>
         </aside>
     </main>
-    <article v-if="learn">
-        <small>ONE TICK / CLASSIC MODEL</small>
-        <h2>How does a trail become a network?</h2>
-        <p>
-            Pause and step through the simulation. Each agent samples three
-            cells {{ values.range }} units away at offsets −{{ values.angle }}°,
-            0° and +{{ values.angle }}°. A stronger side wins a
-            {{ values.turn }}° turn. The agent moves 1.5 units and adds one
-            deposit. Agents read the previous trail, so none can see another
-            agent’s new deposit yet.
-        </p>
-        <p>
-            The second pass averages nine cells including fresh deposits, then
-            keeps {{ values.retention }}%. One isolated deposit leaves
-            {{ (settings.retention / 9).toFixed(4) }} in each of nine cells. Try
-            reducing retention and watch which connections disappear first.
-        </p>
-        <button :aria-pressed="shader === 'move'" @click="shader = 'move'">
-            Sense → Turn → Move → Deposit
-        </button>
-        <button
-            :aria-pressed="shader === 'diffuse'"
-            @click="shader = 'diffuse'"
-        >
-            Diffuse → Decay
-        </button>
-        <button
-            :aria-pressed="shader === 'inspect'"
-            @click="shader = 'inspect'"
-        >
-            Pick → Inspect
-        </button>
-        <p v-if="shader === 'inspect'">
-            Each of 128 lanes checks a slice of the population. Pairs of lanes
-            compare candidates until the nearest remains. A lower ID wins a tie.
-            Pinning an ID skips the search. The final lane gathers the last
-            decision and nine field inputs.
-        </p>
-        <pre><code>{{ shaderSource[shader] }}</code></pre>
-    </article>
 </template>
