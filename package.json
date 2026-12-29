@@ -33,7 +33,7 @@
         "bench:math": "pnpm -C packages/math bench",
         "lab": "pnpm --filter \"@sidaroth/natural-systems^...\" build && pnpm --filter @sidaroth/natural-systems dev",
         "lab:build": "pnpm build && pnpm check && pnpm test && pnpm lint",
-        "lab:deploy": "wrangler deploy"
+        "lab:preview": "wrangler pages dev apps/natural-systems/dist"
     },
     "devDependencies": {
         "@types/node": "24.10.1",
