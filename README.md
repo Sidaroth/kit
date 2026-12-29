@@ -1,5 +1,7 @@
 # @sidaroth/kit
 
+[Documentation](docs/README.md) · [Roadmap](docs/roadmap.md) · [Contributing with agents](AGENTS.md)
+
 A lightweight, dependency-free toolkit for **math**, **simulation**, and **rendering** workflows — designed for projects that need raw performance without the bloat of a full engine.
 
 The core idea behind this repo is to create a collection of low-level primitives for simulations and rendering — things you can build on top of, not frameworks that make choices for you.
@@ -19,15 +21,15 @@ The core idea behind this repo is to create a collection of low-level primitives
 - **Lazy** - internal state (like area, centroid, or length) is recalculated only when accessed, avoiding unnecessary work while maintaining correctness.
 - **Easy to integrate** into game engines, graphics pipelines, or compute workloads
 
-This repo is home to the following packages:
+## Workspace
 
-| Package | Description 
-|----------|--------------|
-| [`@sidaroth/math`](./packages/math/README.md) | Core vector/matrix/geometry math primitives |
-| [`@sidaroth/core`](./packages/core/README.md) | Simulation utilities, spatial partitioning, ECS-style components |
-| *(more coming)* | Physics, rendering, etc. |
-
-Each package is installable and usable independently — this repository hosts them together for development and versioning.
+| Package | Role |
+| --- | --- |
+| [@sidaroth/math](docs/specs/kit/math.md) | Geometry, vectors, scalar and angle helpers |
+| [@sidaroth/core](docs/specs/kit/core.md) | Fixed-step timing, spatial indexing and pooling |
+| [@sidaroth/gpu](docs/specs/kit/gpu.md) | WebGPU buffers and shader diagnostics |
+| [@sidaroth/sim](docs/specs/kit/sim.md) | Physarum solver and compute shaders |
+| [Natural Systems](docs/specs/natural-systems/overview.md) | Interactive lab and shader lessons |
 
 ---
 
@@ -35,7 +37,7 @@ Each package is installable and usable independently — this repository hosts t
 
 ### Requirements
 - **Node.js 22.12+ or 24**
-- **pnpm** 10.28.2 or npm
+- **pnpm** 10.28.2
 - **TypeScript 5.9+**
 
 ### Commands
