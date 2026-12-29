@@ -11,6 +11,9 @@ export interface PoolOptions<T> {
      * Defaults to `0`. If greater than zero, the pool immediately fills itself
      * by calling the factory the specified number of times.
      */
+    initialSize?: number;
+
+    /** @deprecated Use initialSize instead. */
     intialSize?: number;
 
     /**
@@ -52,7 +55,7 @@ export interface PoolOptions<T> {
  * // Preallocate 100 ready-to-use objects
  * const pool = new Pool({
  *   factory: () => ({ x: 0, y: 0 }),
- *   intialSize: 100,
+ *   initialSize: 100,
  *   reset: (item) => { item.x = 0; item.y = 0; },
  * });
  * console.log(pool.size); // 100 - preallocated.
@@ -78,8 +81,10 @@ export class Pool<T> {
     constructor(options: PoolOptions<T>) {
         this.factory = options.factory;
         this.reset = options.reset;
-        if (options.intialSize && options.intialSize > 0) {
-            this.preallocate(options.intialSize);
+
+        const initialSize = options.initialSize ?? options.intialSize ?? 0;
+        if (initialSize > 0) {
+            this.preallocate(initialSize);
         }
     }
 

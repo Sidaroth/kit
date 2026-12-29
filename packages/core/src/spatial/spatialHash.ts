@@ -41,13 +41,17 @@ export class SpatialHash<T extends object> implements ISpatialStructure<T> {
     /** Size (in world units) of one cell in the uniform grid. */
     private readonly cellSize: number;
 
-    /** The hash grid: maps cell coordinates `"x,y"` → list of items in that cell. */
+    /** The hash grid: maps packed cell keys → list of items in that cell. */
     private readonly grid: Map<number, T[]> = new Map();
 
     /** The reverse hash map: maps items → cell key. WeakMap is used to avoid a strong reference to the item (it can stil be GC'd if everywhere else drops it) */
     private reverse = new WeakMap<T, number>();
 
     constructor(cellSize: number) {
+        if (!Number.isFinite(cellSize) || cellSize <= 0) {
+            throw new RangeError('Cell size must be finite and positive.');
+        }
+
         this.cellSize = cellSize;
     }
 
@@ -105,7 +109,8 @@ export class SpatialHash<T extends object> implements ISpatialStructure<T> {
     remove(item: T): void {
         // Do a reverse lookup to find the cell key for the item
         const key = this.reverse.get(item);
-        if (!key) return;
+        // The origin cell has key 0.
+        if (key === undefined) return;
 
         // Find the cell based on the key.
         const cell = this.grid.get(key);

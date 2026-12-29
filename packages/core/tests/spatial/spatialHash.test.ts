@@ -74,11 +74,9 @@ describe('SpatialHash', () => {
     it('updates item position to new cell', () => {
         grid.insert(a, 1, 1);
         grid.update(a, 50, 50);
-        const keys = Array.from(grid['grid'].keys());
-        expect(keys.length).toBe(1);
-        expect(keys[0]).toBe('5,5');
-        const values = Array.from(grid['grid'].values())[0];
-        expect(values).toEqual([a]);
+        expect(grid.query(1, 1, 0)).toEqual([]);
+        expect(grid.query(50, 50, 0)).toEqual([a]);
+        expect(grid.query(25, 25, 50)).toEqual([a]);
     });
 
     it('returns all items in overlapping cells within query radius', () => {
@@ -119,10 +117,18 @@ describe('SpatialHash', () => {
         expect(cell[1]).toBe(a);
     });
 
-    it('hashes coordinates correctly', () => {
-        expect(grid['hash'](9, 9)).toBe('0,0');
-        expect(grid['hash'](10, 10)).toBe('1,1');
-        expect(grid['hash'](-1, -1)).toBe('-1,-1');
+    it('separates adjacent cells across zero and exact boundaries', () => {
+        grid.insert(a, 9, 9);
+        grid.insert(b, 10, 10);
+        grid.insert(c, -1, -1);
+
+        expect(grid.query(0, 0, 0)).toEqual([a]);
+        expect(grid.query(10, 10, 0)).toEqual([b]);
+        expect(grid.query(-10, -10, 0)).toEqual([c]);
+    });
+
+    it.each([0, -1, NaN, Infinity])('rejects invalid cell size %s', (size) => {
+        expect(() => new SpatialHash(size)).toThrow(RangeError);
     });
 
     it('query loops correctly over multiple cells', () => {

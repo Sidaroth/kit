@@ -17,7 +17,7 @@ describe('Vector performance', () => {
 
     describe('Vector core', () => {
         bench('Create vector', () => {
-            const _ = new Vector(0, 0);
+            void new Vector(0, 0);
         });
 
         bench('Vector.refresh()', () => {

@@ -31,10 +31,15 @@ describe('Pool', () => {
     });
 
     it('preallocates items when initialSize is provided', () => {
-        const pool = new Pool<Item>({ factory: factorySpy, intialSize: 3 });
+        const pool = new Pool<Item>({ factory: factorySpy, initialSize: 3 });
         // 3 items should be created and stored
         expect(factorySpy).toHaveBeenCalledTimes(3);
         expect(pool.size).toBe(3);
+    });
+
+    it('prefers an explicit zero over the legacy spelling', () => {
+        const pool = new Pool({ factory: factorySpy, initialSize: 0, intialSize: 3 });
+        expect(pool.size).toBe(0);
     });
 
     it('acquire() returns items from the pool when available', () => {
