@@ -30,7 +30,8 @@
         "check:core": "pnpm -C packages/core check",
         "check:math": "pnpm -C packages/math check",
         "bench:core": "pnpm -C packages/core bench",
-        "bench:math": "pnpm -C packages/math bench"
+        "bench:math": "pnpm -C packages/math bench",
+        "lab": "pnpm --filter \"@sidaroth/natural-systems^...\" build && pnpm --filter @sidaroth/natural-systems dev"
     },
     "devDependencies": {
         "@types/node": "24.10.1",
@@ -48,5 +49,6 @@
     },
     "engines": {
         "node": ">=18"
-    }
+    },
+    "packageManager": "pnpm@10.28.2"
 }

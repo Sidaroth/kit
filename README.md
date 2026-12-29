@@ -34,8 +34,8 @@ Each package is installable and usable independently — this repository hosts t
 ## Development
 
 ### Requirements
-- **Node.js 18+**
-- **pnpm** (preferred) or npm
+- **Node.js 22.12+ or 24**
+- **pnpm** 10.28.2 or npm
 - **TypeScript 5.9+**
 
 ### Commands
@@ -67,3 +67,35 @@ Each package defines its own build, test, and bench scripts, but they can also b
 ## License
 
 MIT © Christian Holt (@sidaroth)
+## Natural Systems
+
+The private Vue lab in [apps/natural-systems](apps/natural-systems) uses Kit's public package exports.
+Use Node 22.12+ or Node 24 and pnpm 10.28.2 for workspace development.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm lab
+```
+
+Open the printed localhost address with WebGPU enabled. The Classic example starts with
+80,000 seeded agents and a 1280 × 720 field. Space toggles play, period steps once and F
+opens the canvas fullscreen when focus is outside the controls. Changing the viewport
+does not resize the field. Restart reuses the seed and current parameters.
+
+### Read a tick
+
+1. [The clock](packages/core/src/sim/fixedSteps.ts) converts elapsed seconds into 60 Hz ticks.
+2. [The lab](apps/natural-systems/src/lab.ts) owns the device, encoder, submission and display.
+3. [The solver](packages/sim/src/index.ts) clears counts and dispatches [movement](packages/sim/src/move.wgsl)
+   and [diffusion](packages/sim/src/diffuse.wgsl), then swaps the field buffers.
+   Positions are in cells in this first example. The agent stride is 16 bytes
+   (two f32 coordinates, f32 heading, u32 random state). Angles use radians, positive clockwise.
+4. [The palette](apps/natural-systems/src/display.wgsl) reads the latest field without advancing it.
+
+The GPU and simulation packages are private while their APIs evolve. Re-run pnpm lab
+after library or WGSL changes to regenerate packaged shader strings and rebuild dependencies.
+Vue edits use Vite hot reload. The shader reader displays the compiled input text.
+
+For a clean verification run pnpm build, pnpm check, pnpm test and pnpm lint in that order.
+With the development server running, open /smoke.html to verify the 5 × 5 GPU impulse,
+second-tick mass and seeded reset. This page is a development-only test.

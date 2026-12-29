@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Kit GPU smoke test</title>
+<pre>Checking WebGPU…</pre>
+<script type="module">
+    import { createPhysarum, defaults } from '@sidaroth/sim/physarum';
+
+    async function verify() {
+        const adapter = await navigator.gpu?.requestAdapter();
+        if (!adapter) throw new Error('No WebGPU adapter');
+        const device = await adapter.requestDevice();
+        device.pushErrorScope('validation');
+        const model = await createPhysarum(device, {
+            width: 5,
+            height: 5,
+            seed: 42,
+            agentCount: 1,
+        });
+        model.configure({ ...defaults, retention: 0.9, deposit: 9 });
+
+        async function readStep() {
+            const encoder = device.createCommandEncoder();
+            model.encodeTick(encoder);
+            const result = device.createBuffer({
+                size: 100,
+                usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+            });
+            encoder.copyBufferToBuffer(model.currentField(), 0, result, 0, 100);
+            device.queue.submit([encoder.finish()]);
+            await result.mapAsync(GPUMapMode.READ);
+            const values = new Float32Array(result.getMappedRange()).slice();
+            result.destroy();
+            return values;
+        }
+
+        try {
+            // A single fresh deposit of 9 spreads to nine neighbours including its own cell.
+            const first = await readStep();
+            const occupied = first.filter((v) => v !== 0);
+            if (
+                occupied.length !== 9 ||
+                !occupied.every((v) => Math.abs(v - 0.9) < 1e-5)
+            ) {
+                throw new Error('Unexpected impulse response: ' + first);
+            }
+            const second = await readStep();
+            const total = second.reduce((sum, value) => sum + value, 0);
+            if (Math.abs(total - 15.39) > 1e-4)
+                throw new Error('Incorrect mass: ' + total);
+            model.reset();
+            const repeat = await readStep();
+            if (!repeat.every((v, i) => v === first[i]))
+                throw new Error('Reset changed the first tick');
+            const error = await device.popErrorScope();
+            if (error) throw new Error(error.message);
+        } finally {
+            model.destroy();
+            device.destroy();
+        }
+    }
+
+    verify()
+        .then(() => (document.querySelector('pre').textContent = 'PASS'))
+        .catch(
+            (error) =>
+                (document.querySelector('pre').textContent = 'FAIL ' + error),
+        );
+</script>

@@ -1,0 +1,27 @@
+{
+    "name": "@sidaroth/sim",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "check": "node shaders.mjs && tsc --noEmit",
+        "lint": "oxlint src",
+        "build": "node shaders.mjs && tsc",
+        "test": "vitest run"
+    },
+    "exports": {
+        "./physarum": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        }
+    },
+    "files": [
+        "dist"
+    ],
+    "dependencies": {
+        "@sidaroth/gpu": "workspace:*"
+    },
+    "devDependencies": {
+        "@webgpu/types": "0.1.74"
+    }
+}

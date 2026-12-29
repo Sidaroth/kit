@@ -1,0 +1,16 @@
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "outDir": "dist",
+        "rootDir": "src",
+        "paths": {},
+        "types": [
+            "@webgpu/types",
+            "vite/client"
+        ],
+        "noEmit": true
+    },
+    "include": [
+        "src"
+    ]
+}

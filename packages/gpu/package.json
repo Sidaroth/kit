@@ -1,0 +1,23 @@
+{
+    "name": "@sidaroth/gpu",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "check": "tsc --noEmit",
+        "lint": "oxlint src",
+        "build": "tsc"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        }
+    },
+    "files": [
+        "dist"
+    ],
+    "devDependencies": {
+        "@webgpu/types": "0.1.74"
+    }
+}
