@@ -7,7 +7,13 @@ import LessonSplit from './LessonSplit.vue';
 import SourceReader from './SourceReader.vue';
 import SpecimenMap from './SpecimenMap.vue';
 import AgentGlyph from './AgentGlyph.vue';
-const gridLesson = ref(false);
+import FieldLesson from './FieldLesson.vue';
+const lessons = [
+    'Agent steering',
+    'GPU invocations',
+    'Diffusion and decay',
+] as const;
+const lesson = ref<(typeof lessons)[number]>('Agent steering');
 
 const props = defineProps<{
     sample: Sample | null;
@@ -64,14 +70,17 @@ const side = computed(() => trace.value.sensors[2]);
 <template>
     <main class="learn">
         <div class="switch" role="group" aria-label="Lessons">
-            <button :aria-pressed="!gridLesson" @click="gridLesson = false">
-                Agent steering
-            </button>
-            <button :aria-pressed="gridLesson" @click="gridLesson = true">
-                GPU invocations
+            <button
+                v-for="name in lessons"
+                :key="name"
+                :aria-pressed="lesson === name"
+                @click="lesson = name"
+            >
+                {{ name }}
             </button>
         </div>
-        <InvocationLesson v-if="gridLesson" />
+        <InvocationLesson v-if="lesson === 'GPU invocations'" />
+        <FieldLesson v-else-if="lesson === 'Diffusion and decay'" />
         <template v-else>
             <h1>Why did it turn?</h1>
             <div class="switch">

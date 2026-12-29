@@ -8,6 +8,8 @@ Import `specimen` and `referenceTick` from `@sidaroth/sim/physarum/lesson`. Call
 
 The same entry exports [diffusionGrid](../../../packages/sim/src/invocations.ts). Call `diffusionGrid(13, 11).invocation(12, 10)` for the final valid cell. Its index is 142. Surplus invocations return a null index. Inputs outside the launched grid throw a range error.
 
+The [field reference](../../../packages/sim/src/field.ts) exports `trailImpulse` and `fieldStep` through the lesson entry. Use `fieldStep(trailImpulse(5), 0.9, 0)` to get the next grid, input neighbourhoods and measured totals. The last argument adds a fresh deposit at the centre before averaging. The reference keeps the original grid unchanged.
+
 ## Encode a tick
 
 This example submits one tick without a canvas. The caller must call `simulation.destroy()` after use.

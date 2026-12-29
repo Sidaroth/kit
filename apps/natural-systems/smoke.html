@@ -4,6 +4,7 @@
 <pre>Checking WebGPU…</pre>
 <script type="module">
     import { createPhysarum, defaults } from '@sidaroth/sim/physarum';
+    import { fieldStep, trailImpulse } from '@sidaroth/sim/physarum/lesson';
     import { verifyInspection } from './verify-inspection.js';
 
     async function verify() {
@@ -19,14 +20,21 @@
         });
         model.configure({ ...defaults, retention: 0.9, deposit: 9 });
 
-        async function readStep() {
+        async function readStep(simulation = model, size = 5) {
+            const bytes = size * size * Float32Array.BYTES_PER_ELEMENT;
             const encoder = device.createCommandEncoder();
-            model.encodeTick(encoder);
+            simulation.encodeTick(encoder);
             const result = device.createBuffer({
-                size: 100,
+                size: bytes,
                 usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
             });
-            encoder.copyBufferToBuffer(model.currentField(), 0, result, 0, 100);
+            encoder.copyBufferToBuffer(
+                simulation.currentField(),
+                0,
+                result,
+                0,
+                bytes,
+            );
             device.queue.submit([encoder.finish()]);
             await result.mapAsync(GPUMapMode.READ);
             const values = new Float32Array(result.getMappedRange()).slice();
@@ -52,6 +60,57 @@
             const repeat = await readStep();
             if (!repeat.every((v, i) => v === first[i]))
                 throw new Error('Reset changed the first tick');
+            // Fix one agent at the centre so its deposit matches the lesson source.
+            for (const size of [5, 11]) {
+                const simulation = await createPhysarum(device, {
+                    width: size,
+                    height: size,
+                    agentCount: 1,
+                    seed: 42,
+                });
+                try {
+                    let field = trailImpulse(size);
+                    device.queue.writeBuffer(
+                        simulation.currentField(),
+                        0,
+                        new Float32Array(field.values),
+                    );
+                    device.queue.writeBuffer(
+                        simulation.agentBuffer,
+                        0,
+                        new Float32Array([size / 2, size / 2, 0, 0]),
+                    );
+                    for (const [retention, deposit] of [
+                        [0.9, 0],
+                        [0.9, 9],
+                        [1, 0],
+                        [1, 0],
+                        [1, 0],
+                        [1, 0],
+                        [1, 0],
+                        [0, 0],
+                    ]) {
+                        simulation.configure({
+                            ...defaults,
+                            stride: 0,
+                            retention,
+                            deposit,
+                        });
+                        field = fieldStep(field, retention, deposit).next;
+                        const actual = await readStep(simulation, size);
+                        if (
+                            !actual.every(
+                                (v, i) => Math.abs(v - field.values[i]) < 1e-5,
+                            )
+                        )
+                            throw new Error(
+                                'Field lesson mismatch at size ' + size,
+                            );
+                    }
+                } finally {
+                    simulation.destroy();
+                }
+            }
             await verifyInspection(device);
             const error = await device.popErrorScope();
             if (error) throw new Error(error.message);

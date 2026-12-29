@@ -9,6 +9,7 @@ const files = {
     inspect: await read('inspect.wgsl'),
     host: await read('index.ts'),
     reference: await read('reference.ts'),
+    fieldSource: await read('field.ts'),
 };
 const sources = Object.entries(files).map(
     ([name, source]) =>
@@ -40,6 +41,8 @@ const anchors = {
     dispatch: line('host', 'function encodeTick('),
     configure: line('host', 'function configure('),
     reference: line('reference', 'function referenceTick('),
+    fieldSource: line('fieldSource', 'function fieldStep('),
+    sum: line('diffuse', 'total += previous[index]'),
 };
 line('move', 'fn moveAgent(');
 sources.push('export const anchors = ' + JSON.stringify(anchors) + ';');

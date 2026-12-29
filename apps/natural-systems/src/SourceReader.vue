@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { shaderSource } from '@sidaroth/sim/physarum';
-import { anchors, host, reference } from '@sidaroth/sim/physarum/lesson';
+import {
+    anchors,
+    host,
+    reference,
+    fieldSource,
+} from '@sidaroth/sim/physarum/lesson';
 
 const props = defineProps<{
+    field?: boolean;
     stage:
         | 'sense'
         | 'turn'
@@ -12,17 +18,20 @@ const props = defineProps<{
         | 'diffuse'
         | 'decay'
         | 'guard'
-        | 'grid';
+        | 'grid'
+        | 'sum';
 }>();
 const files = {
     move: { name: 'move.wgsl', source: shaderSource.move },
     diffuse: { name: 'diffuse.wgsl', source: shaderSource.diffuse },
     inspect: { name: 'inspect.wgsl', source: shaderSource.inspect },
     host: { name: 'index.ts', source: host },
-    reference: { name: 'reference.ts', source: reference },
+    reference: props.field
+        ? { name: 'field.ts', source: fieldSource }
+        : { name: 'reference.ts', source: reference },
 };
 const kernel = computed(() =>
-    ['diffuse', 'decay', 'guard', 'grid'].includes(props.stage)
+    ['diffuse', 'decay', 'guard', 'grid', 'sum'].includes(props.stage)
         ? 'diffuse'
         : 'move',
 );
@@ -44,12 +53,13 @@ const target = computed(() => {
         case 'inspect':
             return anchors.inspect;
         case 'reference':
-            return anchors.reference;
+            return props.field ? anchors.fieldSource : anchors.reference;
         case 'move':
             return kernel.value === 'move'
                 ? anchors[props.stage]
                 : anchors.sense;
         case 'diffuse':
+            if (props.stage === 'sum') return anchors.sum;
             if (props.stage === 'guard') return anchors.guard;
             return props.stage === 'decay' ? anchors.decay : anchors.diffuse;
     }
@@ -92,6 +102,10 @@ async function copy() {
         Kit writes the settings into uniform buffers. In encodeTick it clears
         counts, dispatches movement and diffusion in order, then swaps the
         fields.
+    </p>
+    <p v-else-if="selected === 'reference' && field">
+        The CPU example keeps a copy of the old field while it computes the next
+        one. It uses double precision so you can compare sums over many ticks.
     </p>
     <p v-else-if="selected === 'reference'">
         This TypeScript runs the two-agent example on the CPU. The GPU runs WGSL

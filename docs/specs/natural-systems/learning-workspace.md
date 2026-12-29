@@ -10,6 +10,12 @@ Read the three sensor values and the decision reason. Expand sensor positions fo
 
 Switch among trails, latest deposit counts and local density (the sum of 5 × 5 counts scaled for display). Optional layers show a 32-cell grid and every 64th agent as a triangle. View changes render without taking a step. Closing the inspector restores clean output. The [readback contract](../kit/sim.md) explains how samples stay aligned with ticks.
 
+## Where does a trail go?
+
+Choose **Learn → Diffusion and decay**. The [field lesson](../../../apps/natural-systems/src/FieldLesson.vue) starts two periodic grids (5 × 5 and 11 × 11) with a single impulse of 9. Both advance together. Select a cell to see the nine inputs for its next value, including any fresh deposit. The maps show current values with a shared square-root brightness scale that saturates at 2. The smaller field fills sooner because the Classic averaging window spans a larger fraction of its width. These are distinct discrete grids with no physical length calibration.
+
+Predict the total, then step once at 90% retention. Each of nine cells receives 0.9, leaving 8.1 in each field. Enable repeated deposits of 9 and step again for (8.1 + 9) × 0.9 = 15.39. Disable decay and deposits, reset and check that each field keeps its original mass through several steps. The one-second loss uses 60 ticks of compounded retention on the original trail. Reset preserves the settings. The isolated TypeScript example works without WebGPU. The development smoke test compares every cell against the real shader using a stationary agent.
+
 ## From a pixel to an invocation
 
 Choose **Learn → GPU invocations**. The [interactive grid](../../../apps/natural-systems/src/InvocationLesson.vue) illustrates the diffusion dispatch without running a second simulation. Each colour represents one 8 × 8 workgroup. Arrow keys and clicks select a global ID. Predict whether it writes, then follow **Dispatch**, **Bounds check** and **Write** to the exact TypeScript and WGSL lines.
