@@ -138,3 +138,6 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 /packages/sim/src/shaders.generated.ts
+
+# Cloudflare local state
+.wrangler/

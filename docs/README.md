@@ -6,6 +6,8 @@ Start with [the roadmap](roadmap.md) for delivery status, [architecture](archite
 
 ## Natural Systems
 
+[Cloudflare deployment and verification](lab-deployment.md)
+
 | Question | Specification |
 | --- | --- |
 | What should the lab teach? | [Overview and experiment catalogue](specs/natural-systems/overview.md) |

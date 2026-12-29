@@ -31,7 +31,9 @@
         "check:math": "pnpm -C packages/math check",
         "bench:core": "pnpm -C packages/core bench",
         "bench:math": "pnpm -C packages/math bench",
-        "lab": "pnpm --filter \"@sidaroth/natural-systems^...\" build && pnpm --filter @sidaroth/natural-systems dev"
+        "lab": "pnpm --filter \"@sidaroth/natural-systems^...\" build && pnpm --filter @sidaroth/natural-systems dev",
+        "lab:build": "pnpm build && pnpm check && pnpm test && pnpm lint",
+        "lab:deploy": "wrangler deploy"
     },
     "devDependencies": {
         "@types/node": "24.10.1",
@@ -41,7 +43,8 @@
         "prettier": "3.6.2",
         "tsup": "8.5.0",
         "typescript": "5.9.3",
-        "vitest": "4.0.8"
+        "vitest": "4.0.8",
+        "wrangler": "4.177.0"
     },
     "repository": {
         "type": "git",
