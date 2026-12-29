@@ -10,9 +10,10 @@ import {
 } from 'vue';
 import { fixedSteps } from '@sidaroth/core';
 import { degreesToRadians } from '@sidaroth/math';
-import { defaults } from '@sidaroth/sim/physarum';
-import { startLab, population } from './lab';
-import { useCamera, gridSize } from './camera';
+import { defaults, type Domain } from '@sidaroth/sim/physarum';
+import { startLab, population, defaultDomain } from './lab';
+import DomainControls from './DomainControls.vue';
+import { useCamera } from './camera';
 import { useInspection } from './inspection';
 import TraceDetails from './TraceDetails.vue';
 import Learn from './Learn.vue';
@@ -21,6 +22,9 @@ import AgentGlyph from './AgentGlyph.vue';
 const canvas = ref<HTMLCanvasElement>();
 const stage = ref<HTMLElement>();
 const ready = ref(false);
+const domain = ref(defaultDomain);
+const replacing = ref(false);
+const allocationError = ref('');
 const error = ref('');
 const running = ref(!matchMedia('(prefers-reduced-motion: reduce)').matches);
 const tick = ref(0);
@@ -37,7 +41,7 @@ const controls = [
     {
         key: 'range',
         label: 'Sensor distance',
-        unit: ' cells',
+        unit: ' units',
         min: 1,
         max: 50,
         step: 1,
@@ -137,7 +141,7 @@ const {
     move,
     end,
     keys,
-} = useCamera(canvas, (hit) => {
+} = useCamera(domain, canvas, (hit) => {
     if (!ready.value) return;
     running.value = false;
     inspecting.value = true;
@@ -200,8 +204,29 @@ function restart() {
     select(pinned);
 }
 
+async function changeDomain(next: Domain) {
+    if (!lab || replacing.value || !ready.value || pending.value) return;
+    const resume = running.value;
+    running.value = false;
+    replacing.value = true;
+    allocationError.value = '';
+    try {
+        await lab.replace(next);
+        domain.value = next;
+        reset();
+        lab.configure(settings.value);
+        lab.view(view.value, debug.mode, debug.grid, debug.agents);
+        restart();
+    } catch (reason) {
+        allocationError.value = String(reason);
+    } finally {
+        replacing.value = false;
+        running.value = resume && ready.value;
+    }
+}
+
 function keydown(event: KeyboardEvent) {
-    if (learn.value) return;
+    if (learn.value || replacing.value) return;
     if (
         event.target instanceof HTMLSelectElement ||
         event.target instanceof HTMLInputElement ||
@@ -227,7 +252,7 @@ async function fullscreen() {
 
 watch(settings, (updated) => lab?.configure(updated), { flush: 'sync' });
 watch(running, (playing) => {
-    if (!playing) refresh(true);
+    if (!playing && !replacing.value) refresh(true);
     last = 0;
     clock.reset();
 });
@@ -257,12 +282,17 @@ onUnmounted(() => {
     <header>
         <strong>◌ &nbsp; Natural Systems</strong
         ><small>EXPERIMENT 01 &nbsp; / &nbsp; WEBGPU</small>
-        <button ref="learnButton" class="primary" @click="toggleLearn">
+        <button
+            ref="learnButton"
+            :disabled="replacing"
+            class="primary"
+            @click="toggleLearn"
+        >
             {{ learn ? '← Back to lab' : 'Learn →' }}
         </button>
     </header>
     <Learn v-if="learn" :sample="trace" :tick="tick" :pending="pending" />
-    <main v-show="!learn">
+    <main v-show="!learn" :inert="replacing">
         <section>
             <h1>Physarum</h1>
             <p>80,000 agents · Classic trail model · Seed 42</p>
@@ -355,7 +385,8 @@ onUnmounted(() => {
                 >
             </div>
             <small
-                >Grid {{ gridSize.width }} × {{ gridSize.height }} · Output
+                >World {{ domain.world.width }} × {{ domain.world.height }} ·
+                Grid {{ domain.grid.width }} × {{ domain.grid.height }} · Output
                 {{ view.output.width }} × {{ view.output.height }}</small
             >
             <p class="hint" id="camera-help">
@@ -491,6 +522,13 @@ onUnmounted(() => {
             <button v-if="trace" @click="toggleLearn">
                 Explain this tick →
             </button>
+            <DomainControls
+                :active="domain"
+                :busy="replacing"
+                :disabled="!ready || pending"
+                :error="allocationError"
+                @apply="changeDomain"
+            />
         </aside>
     </main>
 </template>

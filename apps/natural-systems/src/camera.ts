@@ -1,20 +1,17 @@
-import type { Selection } from '@sidaroth/sim/physarum';
+import type { Selection, Domain } from '@sidaroth/sim/physarum';
 import { computed, onMounted, onUnmounted, ref, type Ref } from 'vue';
 import { cameraRect, clamp, fitViewport, zoomAt } from '@sidaroth/math';
 
-// Classic uses one world unit per cell. Only the renderer sees output pixels.
-export const world = { width: 1280, height: 720 };
-export const gridSize = { width: 1280, height: 720 };
-export const cellSize = world.width / gridSize.width;
-
 export function useCamera(
+    domain: Ref<Domain>,
     canvas: Ref<HTMLCanvasElement | undefined>,
     pick: (hit: Exclude<Selection, number>) => void,
 ) {
-    const camera = ref(cameraRect(world, 1));
+    const world = computed(() => domain.value.world);
+    const camera = ref(cameraRect(world.value, 1));
     const outputMode = ref(0);
     const smooth = ref(false);
-    const viewport = ref({ ...world });
+    const viewport = ref({ ...world.value });
     const ratio = ref(window.devicePixelRatio);
     const fit = computed(() => fitViewport(camera.value, viewport.value));
     const overlayStyle = computed(() => ({
@@ -63,14 +60,14 @@ export function useCamera(
     function zoom(factor: number, anchor?: { x: number; y: number }) {
         const c = camera.value;
         camera.value = zoomAt(
-            world,
+            world.value,
             c,
             clamp(c.zoom * factor, 1, 16),
             anchor ?? { x: c.x + c.width / 2, y: c.y + c.height / 2 },
         );
     }
     function reset() {
-        camera.value = cameraRect(world, 1);
+        camera.value = cameraRect(world.value, 1);
     }
     let pointer: { clientX: number; clientY: number } | undefined;
     function wheel(event: WheelEvent) {
@@ -119,7 +116,7 @@ export function useCamera(
         if (!dragging.value && Math.hypot(dx, dy) < 4) return;
         dragging.value = true;
         const c = start.camera;
-        camera.value = cameraRect(world, c.zoom, {
+        camera.value = cameraRect(world.value, c.zoom, {
             x: c.x - dx / fit.value.scale,
             y: c.y - dy / fit.value.scale,
         });
@@ -131,15 +128,14 @@ export function useCamera(
             const point = under(event);
             if (!dragging.value && point)
                 pick({
-                    x: point.x / cellSize,
-                    y: point.y / cellSize,
-                    radius: 16 / (fit.value.scale * cellSize),
+                    x: point.x,
+                    y: point.y,
+                    radius: 16 / fit.value.scale,
                     bounds: {
-                        left: camera.value.x / cellSize,
-                        top: camera.value.y / cellSize,
-                        right: (camera.value.x + camera.value.width) / cellSize,
-                        bottom:
-                            (camera.value.y + camera.value.height) / cellSize,
+                        left: camera.value.x,
+                        top: camera.value.y,
+                        right: camera.value.x + camera.value.width,
+                        bottom: camera.value.y + camera.value.height,
                     },
                 });
         }
@@ -155,7 +151,7 @@ export function useCamera(
         const dy =
             Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp');
         if (dx || dy)
-            camera.value = cameraRect(world, c.zoom, {
+            camera.value = cameraRect(world.value, c.zoom, {
                 x: c.x + (dx * c.width) / 10,
                 y: c.y + (dy * c.height) / 10,
             });

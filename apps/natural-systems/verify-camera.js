@@ -1,6 +1,7 @@
 import { cameraRect } from '@sidaroth/math';
-import { startLab } from './src/lab';
-import { world } from './src/camera';
+import { startLab, defaultDomain } from './src/lab';
+import { classicDomain } from '@sidaroth/sim/physarum';
+const { world } = defaultDomain;
 
 // Run the same seed twice. Only the second run changes the presentation.
 export async function verifyCamera() {
@@ -46,6 +47,25 @@ export async function verifyCamera() {
         const resized = await trajectory(true);
         if (JSON.stringify(original) !== JSON.stringify(resized))
             throw new Error('Camera altered the seeded trace');
+        // An oversized grid must fail before allocation and leave the old run intact.
+        const before = await lab.inspect(42);
+        let rejected = false;
+        try {
+            await lab.replace(
+                classicDomain({ width: 1048576, height: 589824 }),
+            );
+        } catch (error) {
+            if (!(error instanceof RangeError)) throw error;
+            rejected = true;
+        }
+        if (
+            !rejected ||
+            JSON.stringify(await lab.inspect(42)) !== JSON.stringify(before)
+        )
+            throw new Error('Failed grid change lost the current run');
+        lab.render(1);
+        if ((await lab.inspect(42)).tick !== 4)
+            throw new Error('Old simulation could not continue');
         if (errors.length) throw new Error(errors.join('\n'));
     } finally {
         lab.destroy();

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { Sample } from './inspection';
-import { cellSize, gridSize, type CameraView } from './camera';
-const { width, height } = gridSize;
+import type { CameraView } from './camera';
 
 const props = defineProps<{
     sample: Sample;
@@ -13,6 +12,8 @@ const props = defineProps<{
     hideArrival?: boolean;
     view?: CameraView;
 }>();
+const world = computed(() => props.sample.domain.world);
+const cellSize = computed(() => props.sample.domain.cellSize);
 const colours = ['#ffb775', '#9ef9de', '#d9acff'];
 function relative(delta: number, extent: number) {
     return delta - Math.round(delta / extent) * extent;
@@ -22,17 +23,18 @@ function relative(delta: number, extent: number) {
 const scale = computed(() =>
     props.detail
         ? 72 / Math.max(4, props.sample.settings.range)
-        : (props.view?.camera.zoom ?? 1),
+        : ((props.view?.camera.zoom ?? 1) * 1280) / world.value.width,
 );
 const dx = (x: number) =>
-    relative(x - props.sample.startX, width) * scale.value;
+    relative(x - props.sample.startX, world.value.width) * scale.value;
 const dy = (y: number) =>
-    relative(y - props.sample.startY, height) * scale.value;
+    relative(y - props.sample.startY, world.value.height) * scale.value;
 const offsets = computed(() => {
     if (props.detail) return [[0, 0]];
     const { startX: x, startY: y, settings } = props.sample;
     const camera = props.view?.camera;
-    const pad = settings.range + 32;
+    const { width, height } = world.value;
+    const pad = settings.range + 32 / scale.value;
     const copies = (v: number, limit: number) => [
         v,
         ...(v < pad ? [v + limit] : v > limit - pad ? [v - limit] : []),
@@ -40,10 +42,7 @@ const offsets = computed(() => {
     return copies(x, width).flatMap((a) =>
         copies(y, height).map((b) =>
             camera
-                ? [
-                      (a - camera.x / cellSize) * camera.zoom,
-                      (b - camera.y / cellSize) * camera.zoom,
-                  ]
+                ? [(a - camera.x) * scale.value, (b - camera.y) * scale.value]
                 : [a, b],
         ),
     );
@@ -58,7 +57,7 @@ const arc = computed(() => {
 <template>
     <svg
         class="glyph"
-        :viewBox="detail ? '-130 -105 260 210' : '0 0 ' + width + ' ' + height"
+        :viewBox="detail ? '-130 -105 260 210' : '0 0 1280 720'"
         aria-hidden="true"
     >
         <g
@@ -75,10 +74,10 @@ const arc = computed(() => {
                 <rect
                     v-for="(cell, j) in sample.stencil"
                     :key="j"
-                    :x="dx(cell.x)"
-                    :y="dy(cell.y)"
-                    :width="scale"
-                    :height="scale"
+                    :x="dx(cell.x * cellSize)"
+                    :y="dy(cell.y * cellSize)"
+                    :width="scale * cellSize"
+                    :height="scale * cellSize"
                 />
             </g>
             <circle

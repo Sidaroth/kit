@@ -1,3 +1,4 @@
+import type { Extent } from './domain.js';
 import { checkedShader } from '@sidaroth/gpu';
 import { inspect } from './shaders.generated.js';
 
@@ -11,7 +12,7 @@ export type Selection =
       };
 export type Trace = ReturnType<typeof decode>;
 
-function decode(data: Float32Array, height: number) {
+function decode(data: Float32Array, height: number, worldHeight: number) {
     const sensors = (['L', 'F', 'R'] as const).map((label, index) => {
         const base = 8 + index * 4;
         const column = data[base + 3];
@@ -21,7 +22,14 @@ function decode(data: Float32Array, height: number) {
             y: data[base + 1],
             value: data[base + 2],
             column,
-            row: Math.floor(data[base + 1]) % height,
+            row: Math.min(
+                height - 1,
+                Math.floor(
+                    Math.fround(
+                        Math.fround(data[base + 1] * height) / worldHeight,
+                    ),
+                ),
+            ),
         };
     });
     const tied = data[7] !== 0 && sensors[0].value === sensors[2].value;
@@ -59,6 +67,7 @@ export async function createInspector(
     agents: GPUBuffer,
     history: GPUBuffer,
     deposits: GPUBuffer,
+    world: Extent,
 ) {
     const module = await checkedShader(device, 'inspect.wgsl', inspect);
     const pipeline = await device.createComputePipelineAsync({
@@ -66,7 +75,7 @@ export async function createInspector(
         compute: { module, entryPoint: 'inspect' },
     });
     const request = device.createBuffer({
-        size: 40,
+        size: 48,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
     const size = 15 * 16;
@@ -90,7 +99,7 @@ export async function createInspector(
             throw new Error(
                 'Finish the previous inspection before recording another.',
             );
-        const bytes = new ArrayBuffer(40);
+        const bytes = new ArrayBuffer(48);
         const direct = typeof selection === 'number';
         if (
             direct &&
@@ -112,9 +121,10 @@ export async function createInspector(
                 selection.y,
                 selection.bounds?.left ?? 0,
                 selection.bounds?.top ?? 0,
-                selection.bounds?.right ?? width,
-                selection.bounds?.bottom ?? height,
+                selection.bounds?.right ?? world.width,
+                selection.bounds?.bottom ?? world.height,
             ]);
+        new Float32Array(bytes, 40).set([world.width, world.height]);
         device.queue.writeBuffer(request, 0, bytes);
         const buffers = [
             request,
@@ -147,7 +157,7 @@ export async function createInspector(
             try {
                 await staging.mapAsync(GPUMapMode.READ);
                 const data = new Float32Array(staging.getMappedRange());
-                return data[0] < 0 ? null : decode(data, height);
+                return data[0] < 0 ? null : decode(data, height, world.height);
             } finally {
                 staging.unmap();
                 pending = false;

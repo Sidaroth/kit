@@ -10,6 +10,7 @@ struct Settings {
     sensorAngle: f32,
     turn: f32,
     stride: f32,
+    world: vec2f,
 }
 
 @group(0) @binding(0) var<uniform> settings: Settings;
@@ -26,12 +27,14 @@ fn direction(angle: f32) -> vec2f {
 }
 
 fn wrap(position: vec2f) -> vec2f {
-    let extent = vec2f(settings.size);
+    let extent = settings.world;
     return position - floor(position / extent) * extent;
 }
 
 fn indexOf(position: vec2f) -> u32 {
-    let cell = vec2u(wrap(position)) % settings.size;
+    // Travel and sensing stay in world units until a field access.
+    let scaled = wrap(position) * vec2f(settings.size) / settings.world;
+    let cell = min(vec2u(scaled), settings.size - vec2u(1));
     return cell.y * settings.size.x + cell.x;
 }
 

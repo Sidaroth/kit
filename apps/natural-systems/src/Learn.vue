@@ -281,7 +281,10 @@ const side = computed(() => trace.value.sensors[2]);
                                 wrapping
                             </div>
                             <p>
-                                Drop the fractional part to read cell ({{
+                                Divide by the cell width ({{
+                                    fmt(pinned?.domain.cellSize ?? 1)
+                                }}
+                                world units) and round down to read cell ({{
                                     side.column
                                 }}, {{ side.row }}). In <code>sense</code>, the
                                 returned vector stores the trail in its third
@@ -352,8 +355,8 @@ const side = computed(() => trace.value.sensors[2]);
                         <template v-else-if="stage === 'deposit'">
                             <p>
                                 Each arrival adds one count at ({{
-                                    Math.floor(trace.x)
-                                }}, {{ Math.floor(trace.y) }}).
+                                    trace.stencil[4].x
+                                }}, {{ trace.stencil[4].y }}).
                                 <code>atomicAdd</code> keeps simultaneous
                                 arrivals from overwriting one another.
                             </p>

@@ -6,6 +6,7 @@ struct Request {
     pointer: vec2f,
     visibleMin: vec2f,
     visibleMax: vec2f,
+    world: vec2f,
 }
 
 struct Agent {
@@ -61,7 +62,8 @@ fn inspect(@builtin(local_invocation_index) lane: u32) {
     if (id == miss) { return; }
 
     let agent = agents[id];
-    let cell = vec2u(agent.position) % request.size;
+    let scaled = agent.position * vec2f(request.size) / request.world;
+    let cell = min(vec2u(scaled), request.size - vec2u(1));
     let index = cell.y * request.size.x + cell.x;
     result[0] = vec4f(f32(id), agent.position, agent.heading);
     for (var i = 0u; i < 4u; i++) {

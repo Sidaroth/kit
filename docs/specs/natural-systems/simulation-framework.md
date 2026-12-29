@@ -1,12 +1,18 @@
 # Simulation framework
 
-**Current scope.** One experiment runs at a fixed 1280 × 720 grid with cell coordinates, four live sliders, pause, step, restart and canvas fullscreen. [Camera controls](../../../apps/natural-systems/src/camera.ts) and canvas resolution are independent of the solver. The following contract describes the target framework. Keep the first implementation small until another model exercises it.
+**Current scope.** One experiment runs with a configurable world and trail grid, four live sliders, pause, step, restart and canvas fullscreen. [Camera controls](../../../apps/natural-systems/src/camera.ts) and canvas resolution are independent of the solver. The following contract describes the target framework. Keep the first implementation small until another model exercises it.
+
+## World and grid
+
+[World & grid](../../../apps/natural-systems/src/DomainControls.vue) has separate 16:9 presets for the world (640 × 360 through 7680 × 4320 units) and simulation grid (640 × 360 through 3840 × 2160 cells). Both default to 1280 × 720. Changing a selection previews cell spacing and field memory. **Apply and restart** pauses, allocates the replacement, fits the camera and restarts from seed 42 with the same agent count, pin, live settings and playback state. The output setting stays independent. The old buffers remain allocated during replacement, so peak memory can exceed the displayed field estimate. A rejected allocation preserves the previous model when the device remains available.
+
+At a fixed world size the initial positions and distance travelled per tick stay fixed across grids. Changing the world scales the seeded ring, while stride and sensor distance stay in world units. The Classic diffusion neighbourhood remains three cells wide. Finer cells therefore change both the sampled field and how far trail spreads per tick.
 
 ## Camera controls in Classic
 
-Zoom from 1× to 16× with the wheel at the pointer or the buttons about the centre. Drag to pan within the world. With the canvas focused, use + and − to zoom, arrows to pan by 10% of the current view and 0 to fit. Touch users can zoom with the buttons and drag while zoomed. Click or tap to inspect. A drag of four CSS pixels or more suppresses picking. Agent picking excludes letterboxing and off-camera candidates. The 16 CSS pixel radius is converted to cells at the current zoom.
+Zoom from 1× to 16× with the wheel at the pointer or the buttons about the centre. Drag to pan within the world. With the canvas focused, use + and − to zoom, arrows to pan by 10% of the current view and 0 to fit. Touch users can zoom with the buttons and drag while zoomed. Click or tap to inspect. A drag of four CSS pixels or more suppresses picking. Agent picking excludes letterboxing and off-camera candidates. The 16 CSS pixel radius is converted to world units at the current zoom.
 
-The camera rectangle uses world units. The Classic adapter currently fixes one world unit per cell. The fitted CSS viewport and backing store share the same aspect ratio, so pointer conversion can invert the fitted CSS scale directly. The display pass transforms backing pixel centres into the same camera rectangle. Learn preserves the camera and leaves the run paused. The [smoke test](../../../apps/natural-systems/verify-camera.js) compares seeded agent traces with and without a view change.
+The camera rectangle uses world units. Cell width equals world width divided by grid width. The fitted CSS viewport and backing store share the same aspect ratio, so pointer conversion can invert the fitted CSS scale directly. The display pass transforms backing pixel centres into the same camera rectangle. Learn preserves the camera and leaves the run paused. The [smoke test](../../../apps/natural-systems/verify-camera.js) compares seeded agent traces with and without a view change.
 
 ## Natural Systems experiment adapter
 

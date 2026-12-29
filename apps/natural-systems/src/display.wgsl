@@ -5,8 +5,9 @@ struct View {
     origin: vec2f,
     extent: vec2f,
     outputSize: vec2f,
-    cellsPerCssPixel: f32,
+    unitsPerCssPixel: f32,
     smoothTrails: f32,
+    world: vec2f,
 }
 @group(0) @binding(0) var<storage, read> field: array<f32>;
 @group(0) @binding(1) var<uniform> view: View;
@@ -34,7 +35,8 @@ fn interpolateTrail(position: vec2f) -> f32 {
 }
 
 @fragment fn fragment(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
-    let position = view.origin + pixel.xy / view.outputSize * view.extent;
+    let worldPoint = view.origin + pixel.xy / view.outputSize * view.extent;
+    let position = worldPoint * vec2f(view.size) / view.world;
     let cell = min(vec2u(position), view.size - vec2u(1));
     let index = cell.y * view.size.x + cell.x;
     var density = field[index];
@@ -70,7 +72,7 @@ fn interpolateTrail(position: vec2f) -> f32 {
     let shape = array(vec2f(5,0),vec2f(-3,-2),vec2f(-3,2));
     let forward = vec2f(cos(angle),sin(angle));
     let delta = forward * shape[i].x + vec2f(-forward.y,forward.x) * shape[i].y;
-    let point = (position - view.origin + delta * view.cellsPerCssPixel) / view.extent * 2.0 - 1.0;
+    let point = (position - view.origin + delta * view.unitsPerCssPixel) / view.extent * 2.0 - 1.0;
     return vec4f(point.x, -point.y, 0, 1);
 }
 

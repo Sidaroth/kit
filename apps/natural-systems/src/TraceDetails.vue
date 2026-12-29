@@ -56,7 +56,7 @@ const mean = computed(() => {
                 </tbody>
             </table>
             <details>
-                <summary>Sensor positions (cells)</summary>
+                <summary>Sensor positions (world units)</summary>
                 <div v-for="sensor in trace.sensors" :key="sensor.label">
                     {{ sensor.label }} · ({{ sensor.x.toFixed(3) }},
                     {{ sensor.y.toFixed(3) }})
@@ -79,8 +79,8 @@ const mean = computed(() => {
         </div>
         <div>
             <small
-                >DESTINATION · {{ Math.floor(trace.x) }},
-                {{ Math.floor(trace.y) }}</small
+                >DESTINATION · {{ trace.stencil[4].x }},
+                {{ trace.stencil[4].y }}</small
             >
             <p>
                 {{ trace.count }} deposits here. Trail

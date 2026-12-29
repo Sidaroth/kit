@@ -1,9 +1,14 @@
-import { createPhysarum, type Selection } from '@sidaroth/sim/physarum';
+import {
+    createPhysarum,
+    classicDomain,
+    type Domain,
+    type Selection,
+} from '@sidaroth/sim/physarum';
 import display from './display.wgsl?raw';
 
-import { cellSize, gridSize, type CameraView } from './camera';
+import type { CameraView } from './camera';
 export const population = 80_000;
-export const { width, height } = gridSize;
+export const defaultDomain = classicDomain({ width: 1280, height: 720 });
 
 export async function startLab(
     canvas: HTMLCanvasElement,
@@ -26,13 +31,38 @@ export async function startLab(
     const format = navigator.gpu.getPreferredCanvasFormat();
     context.configure({ device, format });
 
-    const model = await createPhysarum(device, {
-        width,
-        height,
-        seed: 42,
-        agentCount: population,
-        inspection: true,
-    });
+    let domain = defaultDomain;
+    async function allocate(next: Domain) {
+        // Hold the current run until validation and allocation both succeed.
+        device.pushErrorScope('out-of-memory');
+        device.pushErrorScope('validation');
+        let candidate: Awaited<ReturnType<typeof createPhysarum>>;
+        let validation: GPUError | null, memory: GPUError | null;
+        try {
+            candidate = await createPhysarum(device, {
+                ...next.grid,
+                world: next.world,
+                seed: 42,
+                agentCount: population,
+                inspection: true,
+            });
+        } finally {
+            [validation, memory] = await Promise.all([
+                device.popErrorScope(),
+                device.popErrorScope(),
+            ]);
+        }
+        if (validation || memory) {
+            candidate.destroy();
+            throw new Error(
+                memory
+                    ? 'Insufficient GPU memory. Try a smaller grid.'
+                    : validation!.message,
+            );
+        }
+        return candidate;
+    }
+    let model = await allocate(domain);
     const module = device.createShaderModule({
         label: 'display.wgsl',
         code: display,
@@ -43,7 +73,7 @@ export async function startLab(
         fragment: { module, entryPoint: 'fragment', targets: [{ format }] },
     });
     const dimensions = device.createBuffer({
-        size: 48,
+        size: 56,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
 
@@ -116,7 +146,16 @@ export async function startLab(
 
     return {
         render,
+        async replace(next: Domain) {
+            const replacement = await allocate(next);
+            const previous = model;
+            model = replacement;
+            domain = next;
+            bindings.clear();
+            previous.destroy();
+        },
         view(view: CameraView, mode: number, grid: boolean, agents: boolean) {
+            const { width, height } = domain.grid;
             const { camera, output, pixelsPerUnit, smooth } = view;
             if (canvas.width !== output.width) canvas.width = output.width;
             if (canvas.height !== output.height) canvas.height = output.height;
@@ -126,19 +165,21 @@ export async function startLab(
                 0,
                 new Uint32Array([width, height, mode, Number(grid)]),
             );
-            // Map backing pixels to field coordinates once per camera edit.
+            // Camera and marker positions share world units. Only the field lookup scales to cells.
             device.queue.writeBuffer(
                 dimensions,
                 16,
                 new Float32Array([
-                    camera.x / cellSize,
-                    camera.y / cellSize,
-                    camera.width / cellSize,
-                    camera.height / cellSize,
+                    camera.x,
+                    camera.y,
+                    camera.width,
+                    camera.height,
                     output.width,
                     output.height,
-                    1 / (pixelsPerUnit * cellSize),
+                    1 / pixelsPerUnit,
                     Number(smooth),
+                    domain.world.width,
+                    domain.world.height,
                 ]),
             );
             render(0);
@@ -149,8 +190,9 @@ export async function startLab(
             device.queue.submit([encoder.finish()]);
             return read();
         },
-        reset: model.reset,
-        configure: model.configure,
+        reset: () => model.reset(),
+        configure: (settings: Parameters<typeof model.configure>[0]) =>
+            model.configure(settings),
         destroy() {
             model.destroy();
             dimensions.destroy();

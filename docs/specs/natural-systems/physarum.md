@@ -1,6 +1,6 @@
 # Physarum
 
-**Current scope.** [Classic](../../../packages/sim/src/index.ts) runs 80,000 agents in the lab with seed 42. Defaults are a 12-cell sensor range, 36° sensor offset, 22.5° turn, 1.5 cells per tick, one unit deposited and 94.5% retained. The [agent inspector](learning-workspace.md) follows Classic. Physical diffusion remains planned.
+**Current scope.** [Classic](../../../packages/sim/src/index.ts) runs 80,000 agents in the lab with seed 42. Defaults are a sensor range of 12 world units, 36° sensor offset, 22.5° turn, 1.5 world units per tick, one unit deposited and 94.5% retained. The [agent inspector](learning-workspace.md) follows Classic. Physical diffusion remains planned.
 
 ## Model assumptions
 
@@ -18,7 +18,7 @@ Later experiments include single occupancy and an abstract colour-spreading trai
 
 ## Classic implementation
 
-The [movement pass](../../../packages/sim/src/move.wgsl) samples wrapped points, stays straight when forward ties or beats both sides, and uses an agent-local seeded state if the sides tie above forward. The [field pass](../../../packages/sim/src/diffuse.wgsl) uses a periodic 3 × 3 neighbourhood. Each output equals the retention fraction times the mean of old concentration plus fresh deposits in those nine cells.
+The [movement pass](../../../packages/sim/src/move.wgsl) wraps positions in world space, maps samples and destinations to cells by flooring the wrapped position times grid extent divided by world extent, stays straight when forward ties or beats both sides, and uses an agent-local seeded state if the sides tie above forward. The [field pass](../../../packages/sim/src/diffuse.wgsl) uses a periodic 3 × 3 neighbourhood. Each output equals the retention fraction times the mean of old concentration plus fresh deposits in those nine cells.
 
 The [GPU smoke test](../../../apps/natural-systems/smoke.html) uses one agent and a deposit of 9 on a 5 × 5 field. With retention 0.9 the expected total is 8.1 after one step and (8.1 + 9) × 0.9 = 15.39 after two. The reset must reproduce the first tick.
 

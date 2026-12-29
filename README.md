@@ -84,6 +84,12 @@ Open the printed localhost address with WebGPU enabled. The Classic example star
 opens the canvas fullscreen when focus is outside the controls. Changing the viewport
 does not resize the field. Restart reuses the seed and current parameters.
 
+Choose **World & grid** to set world dimensions and simulation resolution separately.
+For UHD computation select **3840 × 2160** under **Simulation grid** and apply the restart.
+You can leave **Output** on Auto. Run `pnpm lab` and open `/smoke.html?uhd` for the
+[full-grid check](apps/natural-systems/verify-grid.js). This development test reads all
+8,294,400 output cells once and needs extra staging memory. Normal rendering stays on the GPU.
+
 ### Inspect an agent
 
 Click a trail to pause and select the nearest agent, or choose **Inspect agent** and pin a numeric ID.

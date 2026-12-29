@@ -2,12 +2,11 @@
 
 ## Current state
 
-The workspace builds four Kit packages and one private app. Classic Physarum runs on WebGPU with a fixed-step clock, live parameters, seeded restart, fullscreen, a [worked steering lesson](specs/natural-systems/learning-workspace.md#try-the-first-lesson) and an [interactive workgroup map](specs/natural-systems/learning-workspace.md#from-a-pixel-to-an-invocation) with source links and [individual inspection](specs/natural-systems/learning-workspace.md). Click to select or pin an ID, then inspect the actual sensor decision and diffusion inputs. The development GPU smoke page checks diffusion, mass and reset. The [diffusion lesson](specs/natural-systems/learning-workspace.md#where-does-a-trail-go) compares two periodic fields against the Classic rule. [Camera controls](specs/natural-systems/simulation-framework.md#camera-controls-in-classic) and independent output up to UHD are implemented. Hardware throughput is unmeasured.
+The workspace builds four Kit packages and one private app. Classic Physarum runs on WebGPU with a fixed-step clock, live parameters, seeded restart, fullscreen, a [worked steering lesson](specs/natural-systems/learning-workspace.md#try-the-first-lesson) and an [interactive workgroup map](specs/natural-systems/learning-workspace.md#from-a-pixel-to-an-invocation) with source links and [individual inspection](specs/natural-systems/learning-workspace.md). Click to select or pin an ID, then inspect the actual sensor decision and diffusion inputs. The development GPU smoke page checks diffusion, mass and reset. The [diffusion lesson](specs/natural-systems/learning-workspace.md#where-does-a-trail-go) compares two periodic fields against the Classic rule. [Camera controls](specs/natural-systems/simulation-framework.md#camera-controls-in-classic) and independent output up to UHD are implemented. Independent [world and grid presets](specs/natural-systems/simulation-framework.md#world-and-grid) include a 3840 × 2160 compute grid. Hardware throughput is unmeasured.
 
 ## Next work
 
-1. Make the world and grid independently configurable with explicit restart, square cell spacing and allocation checks. See [simulation framework](specs/natural-systems/simulation-framework.md).
-2. Add [checkpoint replay](specs/natural-systems/learning-workspace.md), then [UHD capture](specs/natural-systems/rendering-and-export.md). Keep the [wider collection](specs/natural-systems/overview.md) as future work.
+1. Add [checkpoint replay](specs/natural-systems/learning-workspace.md), then [UHD capture](specs/natural-systems/rendering-and-export.md). Keep the [wider collection](specs/natural-systems/overview.md) as future work.
 
 ## Delivery order and gates
 

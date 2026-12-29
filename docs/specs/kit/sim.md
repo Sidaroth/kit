@@ -10,6 +10,10 @@ The same entry exports [diffusionGrid](../../../packages/sim/src/invocations.ts)
 
 The [field reference](../../../packages/sim/src/field.ts) exports `trailImpulse` and `fieldStep` through the lesson entry. Use `fieldStep(trailImpulse(5), 0.9, 0)` to get the next grid, input neighbourhoods and measured totals. The last argument adds a fresh deposit at the centre before averaging. The reference keeps the original grid unchanged.
 
+## World coordinates
+
+Pass grid dimensions as `width` and `height` and optionally set `world` to an object with its own width and height. Omitting it preserves one unit per cell. [classicDomain](../../../packages/sim/src/domain.ts) validates positive integer dimensions and matching aspect ratios. It reports square cell spacing and the bytes required for two trail fields and one count field. Positions, range, stride, camera bounds and picking use world units. Sensor columns, rows and the nine stencil entries retain integer cell coordinates. Each inspection includes its domain.
+
 ## Encode a tick
 
 This example submits one tick without a canvas. The caller must call `simulation.destroy()` after use.
@@ -46,7 +50,7 @@ export async function firstTick(device: GPUDevice) {
 | Agents | 16 bytes each, two f32 coordinates, f32 heading, u32 random state | Updated in place, reinitialised by reset |
 | Trails | Two row-major f32 fields | Swap after diffusion |
 | Counts | Atomic u32 during movement, u32 during diffusion | Cleared before each tick |
-| Steering | Width and height as u32, then range, sensor angle, turn and stride as f32 | Updated by configure |
+| Steering | Width and height as u32, then range, sensor angle, turn, stride and world dimensions as f32 | Updated by configure |
 | Chemistry | Width and height as u32, retention and deposit as f32 | Updated by configure |
 
 Group 0 uses bindings 0–3 in both dispatches. Movement also writes decision history at binding 4. Movement binds steering, agents, current trail and counts. Diffusion binds chemistry, current trail, counts and next trail. [The build script](../../../packages/sim/shaders.mjs) embeds the three source files for compilation and the reader. Rebuild after WGSL edits.
@@ -55,9 +59,9 @@ Group 0 uses bindings 0–3 in both dispatches. Movement also writes decision hi
 
 Pass `inspection: true` to createPhysarum. The lab opts in so that a click after pausing can inspect any agent without advancing. The movement shader writes four vec4 records per agent (64 bytes, about 4.88 MiB for 80,000 agents) every tick, even with the panel closed. Other consumers use a single 16-byte placeholder by default. Treat the borrowed agent and deposit buffers as read-only during normal use.
 
-After at least one tick, call `const read = simulation.encodeInspection(encoder, selection)` with an ID or `{ x, y, radius }` in cell coordinates. Submit the encoder, then await `read()` exactly once before recording another inspection. Submit tick encoders in order. The [inspection kernel](../../../packages/sim/src/inspect.wgsl) reduces nearest candidates or bypasses selection for a direct ID. It gathers readings recorded during movement and the two field buffers from the last tick. No steering is recomputed.
+After at least one tick, call `const read = simulation.encodeInspection(encoder, selection)` with an ID or `{ x, y, radius }` in world coordinates. Submit the encoder, then await `read()` exactly once before recording another inspection. Submit tick encoders in order. The [inspection kernel](../../../packages/sim/src/inspect.wgsl) reduces nearest candidates or bypasses selection for a direct ID. It gathers readings recorded during movement and the two field buffers from the last tick. No steering is recomputed.
 
-Point selections accept optional `bounds` in field cells. Left and top are inclusive, right and bottom exclusive. The 40-byte inspection uniform appends two vec2f corners after the pointer. The nearest-agent reduction skips hidden positions. Direct ID lookup remains valid outside the view.
+Point selections accept optional `bounds` in world units. Left and top are inclusive, right and bottom exclusive. The 48-byte inspection uniform appends two vec2f corners and a vec2f world extent after the pointer. The nearest-agent reduction skips hidden positions. Direct ID lookup remains valid outside the view.
 
 Only 240 bytes cross to the CPU per request. The lab limits live probes to ten per second and queues the newest request while a read is pending. Each record includes ID, tick, generation and settings in effect. A miss or reset during readback returns null. The app discards replies after a selection change. The [reference check](../../../apps/natural-systems/verify-inspection.js) verifies three steering branches, tie bits, wrapping, shared deposits, paused edits, nearest-ID ties and reset.
 

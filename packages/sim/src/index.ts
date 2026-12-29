@@ -1,3 +1,5 @@
+import { classicDomain, type Extent } from './domain.js';
+export { classicDomain, type Extent, type Domain } from './domain.js';
 import { checkedShader, createBufferPair } from '@sidaroth/gpu';
 import { move, diffuse, inspect } from './shaders.generated.js';
 
@@ -33,10 +35,13 @@ export async function createPhysarum(
         height: number;
         agentCount: number;
         seed: number;
+        world?: Extent;
         inspection?: boolean;
     },
 ) {
     const { width, height, agentCount, seed } = options;
+    const domain = classicDomain({ width, height }, options.world);
+    const { world } = domain;
     const limit = Math.min(
         device.limits.maxBufferSize,
         device.limits.maxStorageBufferBindingSize,
@@ -100,6 +105,7 @@ export async function createPhysarum(
               agents,
               history,
               deposits,
+              world,
           )
         : undefined;
     let tick = 0;
@@ -109,7 +115,7 @@ export async function createPhysarum(
 
     const steering = device.createBuffer({
         label: 'Steering',
-        size: 24,
+        size: 32,
         usage: uniform,
     });
     const chemistry = device.createBuffer({
@@ -155,7 +161,7 @@ export async function createPhysarum(
         validate(settings);
         configured = { ...settings };
         // Both uniform blocks start with two u32 dimensions, then scalar f32 values.
-        const parameters = new ArrayBuffer(24);
+        const parameters = new ArrayBuffer(32);
         new Uint32Array(parameters).set([width, height]);
         const values = new Float32Array(parameters, 8);
         values.set([
@@ -163,6 +169,8 @@ export async function createPhysarum(
             settings.sensorAngle,
             settings.turn,
             settings.stride,
+            world.width,
+            world.height,
         ]);
         device.queue.writeBuffer(steering, 0, parameters);
         values.set([settings.retention, settings.deposit]);
@@ -183,9 +191,10 @@ export async function createPhysarum(
 
         for (let i = 0; i < agentCount; i++) {
             const angle = 2 * Math.PI * random();
-            const radius = (0.28 + 0.08 * random()) * Math.min(width, height);
-            floats[i * 4] = width / 2 + radius * Math.cos(angle);
-            floats[i * 4 + 1] = height / 2 + radius * Math.sin(angle);
+            const radius =
+                (0.28 + 0.08 * random()) * Math.min(world.width, world.height);
+            floats[i * 4] = world.width / 2 + radius * Math.cos(angle);
+            floats[i * 4 + 1] = world.height / 2 + radius * Math.sin(angle);
             floats[i * 4 + 2] = angle + Math.PI + (random() - 0.5) * 1.6;
             integers[i * 4 + 3] = state;
         }
@@ -231,7 +240,12 @@ export async function createPhysarum(
                 field.write,
                 field.read,
             );
-            const stamp = { tick, generation, settings: { ...applied } };
+            const stamp = {
+                tick,
+                generation,
+                domain,
+                settings: { ...applied },
+            };
             return async () => {
                 const trace = await read();
                 return trace && generation === stamp.generation
